@@ -56,8 +56,13 @@ export type FotoGaleria = {
   id: string;
   guestId: string;
   subidaPor: string;
-  /** Firmada: el bucket es privado y caduca. */
+  /** Firmada: el bucket es privado y caduca. Tamaño completo, para el visor. */
   url: string;
+  /**
+   * La que pinta la grilla. Cae al original si la foto es vieja o si el
+   * navegador de quien la subió no supo generar la miniatura.
+   */
+  urlMiniatura: string;
   createdAt: string;
 };
 

@@ -14,6 +14,7 @@ type FilaGaleria = {
   id: string;
   guest_id: string;
   storage_path: string;
+  thumb_path: string | null;
   subida_por: string;
   created_at: string;
 };
@@ -56,12 +57,16 @@ export async function obtenerFotos(
   const filas = (data ?? []) as FilaGaleria[];
   if (filas.length === 0) return [];
 
+  // Se firman las dos rutas de una vez: la grande para el visor y la miniatura
+  // para la grilla.
+  const rutas = [
+    ...filas.map((fila) => fila.storage_path),
+    ...filas.flatMap((fila) => (fila.thumb_path ? [fila.thumb_path] : [])),
+  ];
+
   const { data: firmadas } = await supabase.storage
     .from(BUCKET_FOTOS)
-    .createSignedUrls(
-      filas.map((fila) => fila.storage_path),
-      FIRMA_SEGUNDOS,
-    );
+    .createSignedUrls(rutas, FIRMA_SEGUNDOS);
 
   const porRuta = new Map(
     (firmadas ?? [])
@@ -75,12 +80,16 @@ export async function obtenerFotos(
     const url = porRuta.get(fila.storage_path);
     if (!url) return [];
 
+    const miniatura = fila.thumb_path ? porRuta.get(fila.thumb_path) : null;
+
     return [
       {
         id: fila.id,
         guestId: fila.guest_id,
         subidaPor: fila.subida_por,
         url,
+        // Las fotos anteriores a las miniaturas caen al original.
+        urlMiniatura: miniatura ?? url,
         createdAt: fila.created_at,
       },
     ];

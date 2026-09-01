@@ -71,7 +71,7 @@ export function GrillaFotos({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={foto.url}
+                src={foto.urlMiniatura}
                 alt={`Foto subida por ${foto.subidaPor}`}
                 loading="lazy"
                 decoding="async"

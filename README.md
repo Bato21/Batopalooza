@@ -39,6 +39,19 @@ Proyecto Supabase: `batopalooza` (región `sa-east-1`).
 Tablas: `guests`, `songs`, `photos`, `config`, `rate_limit_hits`.
 Bucket de Storage: `fotos` (privado, máx 5 MB por archivo).
 
+### Límites del plan gratuito
+
+Importan porque la fiesta son ~150 invitados:
+
+| | Free | Nuestro uso |
+|---|---|---|
+| Base de datos | 500 MB | de sobra (las filas son texto) |
+| Storage | 1 GB | ~2.600 fotos a 400 KB |
+| Egress | 5 GB/mes | por eso la grilla usa miniaturas |
+
+El proyecto **se pausa tras una semana sin actividad**, y la cuenta está en el
+tope de 2 proyectos activos. Conviene revisarlo antes de repartir la invitación.
+
 ### Cómo funciona la seguridad (RLS)
 
 - `guests`: cada invitado solo lee y edita **su propia fila**.
@@ -178,11 +191,16 @@ dos pestañas:
 - **Playlist** — todas las canciones con el nombre de quien pidió cada una, con
   preview escuchable y la tuya marcada.
 
-**Las fotos se reducen en el navegador** antes de subirlas (máximo 1600 px de
-lado, JPEG), porque salen del teléfono pesando varios MB y el bucket tiene tope
-de 5. Si el navegador no sabe decodificar el archivo (HEIC fuera de Safari), se
-sube el original: el bucket acepta HEIC igual. La orientación EXIF se respeta,
-así que las verticales no quedan acostadas.
+**De cada foto se suben dos archivos**, ambos generados en el navegador: la
+grande (máximo 1600 px, JPEG) para el visor, y una miniatura (480 px, ~35 KB)
+que es la que pinta la grilla. Sin la miniatura, la grilla se descargaba el
+original de ~400 KB para mostrarlo a 120 px, y con 150 invitados eso agota los
+5 GB de egress del plan gratuito en una sola noche.
+
+La miniatura es opcional: si el navegador no sabe decodificar el archivo (HEIC
+fuera de Safari) se sube solo el original, `photos.thumb_path` queda en `null`
+y la grilla cae al original. La orientación EXIF se respeta, así que las
+verticales no quedan acostadas.
 
 El bucket es privado, así que las imágenes se sirven con **URLs firmadas** que
 duran 4 horas. Sin firma, Storage responde 400.

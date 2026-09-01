@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
-import { reducirImagen } from "@/lib/imagen";
+import { prepararFoto } from "@/lib/imagen";
 import {
   BUCKET_FOTOS,
   FIRMA_SEGUNDOS,
@@ -59,7 +59,7 @@ export function SubirFotos({ userId, guestId, nombre, alSubir }: Props) {
     let pesadas = 0;
 
     for (const [indice, archivo] of archivos.entries()) {
-      const foto = await reducirImagen(archivo);
+      const { foto, miniatura } = await prepararFoto(archivo);
 
       // El bucket rechaza sobre 5 MB; avisamos nosotros con un mensaje claro
       // en vez de dejar que reviente la petición.
@@ -69,7 +69,8 @@ export function SubirFotos({ userId, guestId, nombre, alSubir }: Props) {
         continue;
       }
 
-      const ruta = `${userId}/${crypto.randomUUID()}.${extensionDe(foto)}`;
+      const base = `${userId}/${crypto.randomUUID()}`;
+      const ruta = `${base}.${extensionDe(foto)}`;
 
       const { error: errorSubida } = await supabase.storage
         .from(BUCKET_FOTOS)
@@ -81,9 +82,20 @@ export function SubirFotos({ userId, guestId, nombre, alSubir }: Props) {
         continue;
       }
 
+      // La miniatura es una optimización: si falla, la grilla cae al original
+      // y el invitado no se entera.
+      let rutaMini: string | null = null;
+      if (miniatura) {
+        const intento = `${base}-mini.jpg`;
+        const { error } = await supabase.storage
+          .from(BUCKET_FOTOS)
+          .upload(intento, miniatura, { contentType: "image/jpeg", upsert: false });
+        if (!error) rutaMini = intento;
+      }
+
       const { data: fila, error: errorFila } = await supabase
         .from("photos")
-        .insert({ guest_id: guestId, storage_path: ruta })
+        .insert({ guest_id: guestId, storage_path: ruta, thumb_path: rutaMini })
         .select("id, created_at")
         .single<{ id: string; created_at: string }>();
 
@@ -93,16 +105,22 @@ export function SubirFotos({ userId, guestId, nombre, alSubir }: Props) {
         continue;
       }
 
-      const { data: firma } = await supabase.storage
+      const { data: firmas } = await supabase.storage
         .from(BUCKET_FOTOS)
-        .createSignedUrl(ruta, FIRMA_SEGUNDOS);
+        .createSignedUrls(rutaMini ? [ruta, rutaMini] : [ruta], FIRMA_SEGUNDOS);
 
-      if (firma?.signedUrl) {
+      const url = firmas?.find((f) => f.path === ruta)?.signedUrl;
+      const urlMini = rutaMini
+        ? firmas?.find((f) => f.path === rutaMini)?.signedUrl
+        : null;
+
+      if (url) {
         nuevas.push({
           id: fila.id,
           guestId,
           subidaPor: nombre,
-          url: firma.signedUrl,
+          url,
+          urlMiniatura: urlMini ?? url,
           createdAt: fila.created_at,
         });
       }
