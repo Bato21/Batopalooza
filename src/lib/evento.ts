@@ -1,19 +1,6 @@
 import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { EVENTO_POR_DEFECTO as POR_DEFECTO } from "@/lib/tipos";
 import type { ConfigEvento } from "@/lib/tipos";
-
-const POR_DEFECTO: ConfigEvento = {
-  titulo: "Bato cumple 24",
-  fechaIso: "2026-11-21",
-  fechaTexto: "20 o 21 de noviembre · por confirmar",
-  horaInicio: "22:00",
-  horaFin: "04:00",
-  lugarNombre: "TBA",
-  direccion: "Por confirmar",
-  ciudad: "Santiago, Chile",
-  timezone: "America/Santiago",
-  dressCode: "Sin dress code: ven como quieras",
-  playlistUrl: null,
-};
 
 /** Lee los datos del evento desde la tabla `config` (editables desde /admin). */
 export async function obtenerEvento(): Promise<ConfigEvento> {
@@ -39,5 +26,3 @@ export async function obtenerEvento(): Promise<ConfigEvento> {
     playlistUrl: mapa.get("spotify_playlist_url")?.trim() || null,
   };
 }
-
-export const EVENTO_POR_DEFECTO = POR_DEFECTO;

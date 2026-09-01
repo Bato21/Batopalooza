@@ -92,6 +92,25 @@ export type ConfigEvento = {
   playlistUrl: string | null;
 };
 
+/**
+ * Lo que se usa si `config` todavía no tiene la clave. Vive aquí y no en
+ * `evento.ts` para que el formulario del admin (que corre en el navegador)
+ * pueda leerlo sin arrastrar el cliente de Supabase al bundle.
+ */
+export const EVENTO_POR_DEFECTO: ConfigEvento = {
+  titulo: "Bato cumple 24",
+  fechaIso: "2026-11-21",
+  fechaTexto: "20 o 21 de noviembre · por confirmar",
+  horaInicio: "22:00",
+  horaFin: "04:00",
+  lugarNombre: "TBA",
+  direccion: "Por confirmar",
+  ciudad: "Santiago, Chile",
+  timezone: "America/Santiago",
+  dressCode: "Sin dress code: ven como quieras",
+  playlistUrl: null,
+};
+
 /** Nombre para mostrar: el apodo manda, si no el nombre. */
 export function nombreVisible(
   invitado: Pick<Invitado, "nombre" | "apodo"> | InvitadoMinimo | null,

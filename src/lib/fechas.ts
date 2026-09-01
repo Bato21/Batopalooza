@@ -94,8 +94,16 @@ const TRES_HORAS = 3 * 60 * 60 * 1000;
 /**
  * Cuándo empieza y termina la fiesta, en instantes absolutos.
  * Como termina a las 04:00, el fin cae al día siguiente del inicio.
+ *
+ * Pide solo los cuatro campos que usa, para que el panel de admin pueda
+ * validar lo que se está escribiendo sin armar un `ConfigEvento` entero.
  */
-export function ventanaEvento(evento: ConfigEvento): VentanaEvento | null {
+export function ventanaEvento(
+  evento: Pick<
+    ConfigEvento,
+    "fechaIso" | "horaInicio" | "horaFin" | "timezone"
+  >,
+): VentanaEvento | null {
   const inicio = instanteEnZona(
     evento.fechaIso,
     evento.horaInicio,
