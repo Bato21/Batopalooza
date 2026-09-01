@@ -1,0 +1,127 @@
+"use client";
+
+import { useState } from "react";
+import { AnimatePresence, motion, type Transition, type Variants } from "framer-motion";
+import { BarraProgreso } from "@/components/onboarding/barra-progreso";
+import { MarcoSlide } from "@/components/onboarding/marco-slide";
+import { EtapaNombre } from "@/components/onboarding/etapa-nombre";
+import { EtapaApodo } from "@/components/onboarding/etapa-apodo";
+import { EtapaConocemos } from "@/components/onboarding/etapa-conocemos";
+import { EtapaAcompanante } from "@/components/onboarding/etapa-acompanante";
+import { Boton } from "@/components/ui/boton";
+import type { Invitado } from "@/lib/tipos";
+import { ETAPA_MAX, ETAPA_MIN } from "@/lib/tipos";
+
+type Props = {
+  invitadoInicial: Invitado;
+  nombreAcompananteInicial: string | null;
+};
+
+const VARIANTES: Variants = {
+  entra: (direccion: number) => ({
+    x: direccion > 0 ? "100%" : "-100%",
+    opacity: 0,
+  }),
+  centro: { x: 0, opacity: 1 },
+  sale: (direccion: number) => ({
+    x: direccion > 0 ? "-35%" : "35%",
+    opacity: 0,
+  }),
+};
+
+const TRANSICION: Transition = {
+  x: { type: "spring", stiffness: 320, damping: 34, mass: 0.9 },
+  opacity: { duration: 0.18 },
+};
+
+export function MotorOnboarding({ invitadoInicial, nombreAcompananteInicial }: Props) {
+  const [invitado, setInvitado] = useState(invitadoInicial);
+  const [nombreAcompanante, setNombreAcompanante] = useState(
+    nombreAcompananteInicial,
+  );
+  const [etapa, setEtapa] = useState(() =>
+    Math.min(ETAPA_MAX, Math.max(ETAPA_MIN, invitadoInicial.etapa_actual)),
+  );
+  const [direccion, setDireccion] = useState(1);
+
+  function avanzar(actualizado: Invitado, nombreAcomp?: string | null) {
+    setInvitado(actualizado);
+    if (nombreAcomp !== undefined) setNombreAcompanante(nombreAcomp);
+    setDireccion(1);
+    setEtapa((actual) => Math.min(ETAPA_MAX, actual + 1));
+  }
+
+  function retroceder() {
+    setDireccion(-1);
+    setEtapa((actual) => Math.max(ETAPA_MIN, actual - 1));
+  }
+
+  return (
+    <main className="flex h-dvh flex-col overflow-hidden">
+      <BarraProgreso
+        etapa={etapa}
+        puedeVolver={etapa > ETAPA_MIN && etapa < ETAPA_MAX}
+        alVolver={retroceder}
+      />
+
+      <div className="relative flex-1 overflow-hidden">
+        <AnimatePresence initial={false} custom={direccion}>
+          <motion.div
+            key={etapa}
+            custom={direccion}
+            variants={VARIANTES}
+            initial="entra"
+            animate="centro"
+            exit="sale"
+            transition={TRANSICION}
+            className="absolute inset-0 will-change-transform"
+          >
+            {etapa === 1 && (
+              <EtapaNombre invitado={invitado} avanzar={avanzar} />
+            )}
+            {etapa === 2 && <EtapaApodo invitado={invitado} avanzar={avanzar} />}
+            {etapa === 3 && (
+              <EtapaConocemos invitado={invitado} avanzar={avanzar} />
+            )}
+            {etapa === 4 && (
+              <EtapaAcompanante
+                invitado={invitado}
+                nombreAcompanante={nombreAcompanante}
+                avanzar={avanzar}
+              />
+            )}
+            {etapa === 5 && <EtapaCancionPendiente alSeguir={() => avanzar(invitado)} />}
+            {etapa === 6 && <EtapaInvitacionPendiente />}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </main>
+  );
+}
+
+/** Provisional: se reemplaza en la etapa 3 del plan (Spotify). */
+function EtapaCancionPendiente({ alSeguir }: { alSeguir: () => void }) {
+  return (
+    <MarcoSlide
+      volanta="Etapa 5"
+      titulo="Tu canción"
+      descripcion="El buscador de Spotify se conecta en la siguiente entrega."
+      pie={
+        <Boton type="button" variante="borde" onClick={alSeguir} className="w-full">
+          Saltar por ahora
+        </Boton>
+      }
+    />
+  );
+}
+
+/** Provisional: se reemplaza en la etapa 4 del plan. */
+function EtapaInvitacionPendiente() {
+  return (
+    <MarcoSlide
+      volanta="Etapa 6"
+      titulo="Tu invitación"
+      descripcion="La tarjeta final llega en la siguiente entrega."
+    />
+  );
+}

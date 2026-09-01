@@ -1,26 +1,128 @@
 @import "tailwindcss";
 
+/* ============================================================
+   Batopalooza · paleta neón violeta + lima (solo modo oscuro)
+   ============================================================ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --fondo: #0b0b10;
+  --superficie: #16121f;
+  --superficie-2: #211a2e;
+  --borde: #2e2540;
+  --borde-fuerte: #453860;
+  --primario: #a855f7;
+  --primario-suave: #c084fc;
+  --primario-oscuro: #7e22ce;
+  --acento: #c7f464;
+  --acento-oscuro: #9fc93c;
+  --texto: #f5f3ff;
+  --texto-tenue: #a79fb8;
+  --error: #ff5c7a;
+  --exito: #4ade80;
+
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-borde: var(--borde);
+  --color-borde-fuerte: var(--borde-fuerte);
+  --color-primario: var(--primario);
+  --color-primario-suave: var(--primario-suave);
+  --color-primario-oscuro: var(--primario-oscuro);
+  --color-acento: var(--acento);
+  --color-acento-oscuro: var(--acento-oscuro);
+  --color-texto: var(--texto);
+  --color-texto-tenue: var(--texto-tenue);
+  --color-error: var(--error);
+  --color-exito: var(--exito);
+
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background-color: var(--fondo);
+  /* evita el salto de layout cuando aparece/desaparece el scroll */
+  scrollbar-gutter: stable;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--fondo);
+  color: var(--texto);
+  font-family: var(--font-sans);
+  overscroll-behavior-y: none;
+}
+
+/* Resplandor de fondo, fijo para que no se mueva entre slides */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at 15% -10%, color-mix(in oklab, var(--primario) 26%, transparent), transparent 70%),
+    radial-gradient(45rem 35rem at 95% 105%, color-mix(in oklab, var(--acento) 12%, transparent), transparent 70%),
+    radial-gradient(40rem 30rem at 80% 5%, color-mix(in oklab, var(--primario-oscuro) 22%, transparent), transparent 70%);
+}
+
+/* Tipografía de display: grande, apretada, con carácter */
+.titulo {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+.degradado {
+  background: linear-gradient(100deg, var(--texto) 10%, var(--primario-suave) 55%, var(--acento) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Campos de texto grandes del onboarding */
+.campo {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--borde-fuerte);
+  padding: 0.5rem 0.25rem 0.75rem;
+  color: var(--texto);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.campo::placeholder {
+  color: color-mix(in oklab, var(--texto-tenue) 60%, transparent);
+  font-weight: 500;
+}
+
+.campo:focus {
+  border-bottom-color: var(--acento);
+}
+
+/* Ocultar scrollbar en carruseles horizontales */
+.sin-scrollbar {
+  scrollbar-width: none;
+}
+.sin-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
