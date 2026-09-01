@@ -147,3 +147,31 @@ export function restanteHasta(objetivo: Date, ahora = Date.now()): Restante | nu
 export function marcaIcs(fecha: Date): string {
   return fecha.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
+
+const UNIDADES: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 31536000],
+  ["month", 2592000],
+  ["day", 86400],
+  ["hour", 3600],
+  ["minute", 60],
+];
+
+/**
+ * "hace 5 minutos", "hace 2 días". Solo para el visor de fotos, que se pinta
+ * en el navegador: en el servidor daría un texto distinto al de la hidratación.
+ */
+export function haceCuanto(iso: string, ahora = Date.now()): string {
+  const ms = new Date(iso).getTime() - ahora;
+  if (Number.isNaN(ms)) return "";
+
+  const segundos = Math.round(ms / 1000);
+  const formato = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+
+  for (const [unidad, tamano] of UNIDADES) {
+    if (Math.abs(segundos) >= tamano) {
+      return formato.format(Math.round(segundos / tamano), unidad);
+    }
+  }
+
+  return "recién";
+}

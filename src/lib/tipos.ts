@@ -48,6 +48,36 @@ export type InvitadoMinimo = {
   apodo: string | null;
 };
 
+/* Vistas de la galería. Vienen de funciones (`galeria`, `fotografos`,
+   `playlist_completa`), no de las tablas: ya traen el nombre de quien subió o
+   pidió cada cosa, y la URL firmada en el caso de las fotos. */
+
+export type FotoGaleria = {
+  id: string;
+  guestId: string;
+  subidaPor: string;
+  /** Firmada: el bucket es privado y caduca. */
+  url: string;
+  createdAt: string;
+};
+
+export type Fotografo = {
+  guestId: string;
+  nombre: string;
+  total: number;
+};
+
+export type CancionPlaylist = {
+  id: string;
+  spotifyTrackId: string;
+  titulo: string;
+  artista: string;
+  album: string | null;
+  coverUrl: string | null;
+  previewUrl: string | null;
+  pedidaPor: string;
+};
+
 export type ConfigEvento = {
   titulo: string;
   fechaIso: string;
@@ -76,6 +106,21 @@ export function nombreVisible(
 
 export const ETAPA_MIN = 1;
 export const ETAPA_MAX = 6;
+
+/** Bucket privado de Storage donde viven las fotos. */
+export const BUCKET_FOTOS = "fotos";
+
+export const FOTOS_POR_PAGINA = 30;
+
+/**
+ * Cuánto vive cada URL firmada. El bucket es privado, así que las imágenes
+ * solo se ven por un enlace temporal; cuatro horas cubren una sesión larga
+ * sin que la grilla se caiga a medias.
+ */
+export const FIRMA_SEGUNDOS = 4 * 60 * 60;
+
+/** Tope de subida del bucket. */
+export const MAX_BYTES_FOTO = 5 * 1024 * 1024;
 
 export const ETIQUETAS_CONOCEMOS: Record<ComoNosConocemos, string> = {
   colegio: "Del colegio",
