@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { obtenerSesionInvitado } from "@/lib/sesion";
+import { obtenerEvento } from "@/lib/evento";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { MotorOnboarding } from "@/components/onboarding/motor";
 import type { Cancion } from "@/lib/tipos";
@@ -19,13 +20,14 @@ export default async function Onboarding() {
     nombreAcompanante = (data as string | null) ?? null;
   }
 
-  const [{ data: cancion }, { data: total }] = await Promise.all([
+  const [{ data: cancion }, { data: total }, evento] = await Promise.all([
     supabase
       .from("songs")
       .select("*")
       .eq("guest_id", sesion.invitado.id)
       .maybeSingle<Cancion>(),
     supabase.rpc("contar_canciones"),
+    obtenerEvento(),
   ]);
 
   return (
@@ -34,6 +36,7 @@ export default async function Onboarding() {
       nombreAcompananteInicial={nombreAcompanante}
       cancionInicial={cancion ?? null}
       totalCanciones={Number(total ?? 0)}
+      evento={evento}
     />
   );
 }

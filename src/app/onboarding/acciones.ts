@@ -328,3 +328,15 @@ export async function guardarCancion(trackId: string): Promise<ResultadoCancion>
     enPlaylist,
   };
 }
+
+/**
+ * Etapa 6 · Su invitación.
+ *
+ * Marcar `completado` es lo que le abre la galería y hace que la próxima vez
+ * que entre aterrice ahí en vez de volver al onboarding. Se llama sola al
+ * mostrar la tarjeta; si falla, el invitado no se entera y el intento se
+ * repite la próxima vez que abra la etapa.
+ */
+export async function completarOnboarding(): Promise<Resultado> {
+  return actualizarInvitado({ completado: true }, ETAPA_MAX);
+}

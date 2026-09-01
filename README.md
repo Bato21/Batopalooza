@@ -1,7 +1,7 @@
 # Batopalooza · Bato cumple 24
 
-App de la fiesta: onboarding por slides, canción por invitado (Spotify), invitación
-descargable y galería de fotos.
+App de la fiesta: onboarding por slides, canción por invitado (Spotify), tarjeta
+de invitación con cuenta regresiva y galería de fotos.
 
 Stack: Next.js 16 (App Router) · TypeScript · Tailwind v4 · Supabase (Postgres +
 Storage + Auth) · Framer Motion · Spotify Web API.
@@ -21,7 +21,7 @@ Abre http://localhost:3000
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto Supabase | listo |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave pública (RLS la limita) | listo |
-| `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta para el panel de admin | **pendiente** |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta para el panel de admin | listo en local |
 | `NEXT_PUBLIC_SITE_URL` | URL del sitio | listo |
 | `ADMIN_PASSWORD` | Contraseña de `/admin` | cámbiala |
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | App de Spotify | listo |
@@ -135,6 +135,31 @@ https://batopalooza.vercel.app/api/spotify/callback
 http://127.0.0.1:3000/api/spotify/callback
 ```
 
+## La invitación (etapa 6)
+
+Al terminar la etapa de la canción, el invitado llega a su tarjeta: un ticket
+animado con su nombre, un código de pase (los primeros cuatro caracteres de su
+`id`), la fecha, el lugar, el dress code y la canción que pidió, con su preview.
+Debajo corre una cuenta regresiva en vivo.
+
+Es una tarjeta en pantalla, no un archivo: no se descarga como imagen. Lo que sí
+se descarga es el evento para el calendario, en `/api/calendario` (formato
+`.ics`, con recordatorio 3 horas antes). La ruta exige sesión iniciada — el lugar
+de la fiesta no se le reparte a cualquiera que pase por la URL.
+
+Fecha, hora y zona horaria salen de `config` como texto suelto, así que
+`src/lib/fechas.ts` los convierte a un instante absoluto. Ese instante es el que
+usan tanto la cuenta regresiva como el `.ics`, para que la tarjeta y el
+calendario del teléfono nunca digan horas distintas. Como la fiesta termina a las
+04:00, el fin del evento cae al día siguiente del inicio.
+
+Llegar a esta etapa es lo que marca al invitado como `completado`, y eso es lo
+que le abre la galería. Se marca solo al mostrarse la tarjeta; si falla, se
+reintenta la próxima vez que la abra.
+
+Desde aquí todavía se puede volver atrás con la flecha, que es la única forma de
+cambiar la canción una vez terminado el onboarding.
+
 ## Admin
 
 `/admin` pide la contraseña de `ADMIN_PASSWORD`. La cookie guarda un HMAC de la
@@ -153,6 +178,7 @@ src/
       page.tsx            carga la sesión y monta el motor
       acciones.ts         server actions: guarda cada etapa en la DB
     api/invitados/buscar  autocompletado (con rate limit)
+    api/calendario        .ics del evento (pide sesión)
     galeria/              galería + playlist (etapa 5)
   components/
     onboarding/
@@ -164,5 +190,7 @@ src/
     supabase/             clientes navegador / servidor / admin
     sesion.ts             sesión + fila de guests
     evento.ts             datos del evento desde config
+    fechas.ts             config (texto) → instante absoluto
+    ics.ts                armado del archivo de calendario
   proxy.ts                refresco de sesión y rutas privadas
 ```

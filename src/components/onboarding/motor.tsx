@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { AnimatePresence, motion, type Transition, type Variants } from "framer-motion";
 import { BarraProgreso } from "@/components/onboarding/barra-progreso";
-import { MarcoSlide } from "@/components/onboarding/marco-slide";
 import { EtapaNombre } from "@/components/onboarding/etapa-nombre";
 import { EtapaApodo } from "@/components/onboarding/etapa-apodo";
 import { EtapaConocemos } from "@/components/onboarding/etapa-conocemos";
 import { EtapaAcompanante } from "@/components/onboarding/etapa-acompanante";
 import { EtapaCancion } from "@/components/onboarding/etapa-cancion";
-import type { Cancion, Invitado } from "@/lib/tipos";
+import { EtapaInvitacion } from "@/components/onboarding/etapa-invitacion";
+import type { Cancion, ConfigEvento, Invitado } from "@/lib/tipos";
 import { ETAPA_MAX, ETAPA_MIN } from "@/lib/tipos";
 
 type Props = {
@@ -17,6 +17,7 @@ type Props = {
   nombreAcompananteInicial: string | null;
   cancionInicial: Cancion | null;
   totalCanciones: number;
+  evento: ConfigEvento;
 };
 
 const VARIANTES: Variants = {
@@ -41,6 +42,7 @@ export function MotorOnboarding({
   nombreAcompananteInicial,
   cancionInicial,
   totalCanciones,
+  evento,
 }: Props) {
   const [invitado, setInvitado] = useState(invitadoInicial);
   const [cancion, setCancion] = useState(cancionInicial);
@@ -66,9 +68,11 @@ export function MotorOnboarding({
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden">
+      {/* Desde la invitación también se puede volver: es la única forma de
+          cambiar la canción una vez terminado el onboarding. */}
       <BarraProgreso
         etapa={etapa}
-        puedeVolver={etapa > ETAPA_MIN && etapa < ETAPA_MAX}
+        puedeVolver={etapa > ETAPA_MIN}
         alVolver={retroceder}
       />
 
@@ -109,21 +113,16 @@ export function MotorOnboarding({
                 }}
               />
             )}
-            {etapa === 6 && <EtapaInvitacionPendiente />}
+            {etapa === 6 && (
+              <EtapaInvitacion
+                invitado={invitado}
+                cancion={cancion}
+                evento={evento}
+              />
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
     </main>
-  );
-}
-
-/** Provisional: se reemplaza en la etapa 4 del plan. */
-function EtapaInvitacionPendiente() {
-  return (
-    <MarcoSlide
-      volanta="Etapa 6"
-      titulo="Tu invitación"
-      descripcion="La tarjeta final llega en la siguiente entrega."
-    />
   );
 }
