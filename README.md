@@ -24,7 +24,11 @@ Abre http://localhost:3000
 | `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta para el panel de admin | **pendiente** |
 | `NEXT_PUBLIC_SITE_URL` | URL del sitio | listo |
 | `ADMIN_PASSWORD` | Contraseña de `/admin` | cámbiala |
-| `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | App de Spotify | pendiente (etapa 3) |
+| `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | App de Spotify | listo |
+
+Las mismas variables tienen que existir en Vercel (Settings → Environment
+Variables). Sin `SUPABASE_SERVICE_ROLE_KEY` en producción, la etapa de la
+canción y el panel de admin no funcionan.
 
 La `service_role` se saca del dashboard:
 Settings → API Keys → `service_role`.
@@ -94,6 +98,41 @@ La ruta `/auth/confirm` ya está implementada.
 
 En Authentication → URL Configuration hay que agregar la URL de Vercel como
 Site URL y a la lista de Redirect URLs (`https://.../auth/callback`).
+
+## Spotify
+
+**Búsqueda de los invitados:** Client Credentials del lado del servidor
+(`/api/spotify/buscar`). El client secret nunca sale del servidor y el token se
+cachea en memoria, renovándose 60 s antes de caducar.
+
+**Playlist real:** el host entra una vez a `/admin/spotify` y conecta su cuenta
+por OAuth. El refresh token queda en `config` con `publico = false`. Desde ahí,
+cada canción que elige un invitado se agrega sola a la playlist.
+
+Si la llamada a Spotify falla, **la canción se guarda igual en la base de datos**
+y queda en cola (`agregada_a_playlist = false`). La cola se reintenta sola cada
+vez que alguien elige canción, y a mano desde `/admin/spotify`. El invitado
+nunca ve el error.
+
+Dos detalles que ya están resueltos:
+
+- Spotify devuelve `preview_url: null` para apps nuevas. Cuando pasa, la app
+  busca el preview de 30 s en iTunes por título + artista (`/api/preview`,
+  con caché en memoria de 6 h).
+- Spotify ya no acepta `http://localhost` como redirect URI. En local hay que
+  entrar por **`http://127.0.0.1:3000`**, que la app arma sola.
+
+Redirect URIs registrados en el dashboard de Spotify:
+
+```
+https://batopalooza.vercel.app/api/spotify/callback
+http://127.0.0.1:3000/api/spotify/callback
+```
+
+## Admin
+
+`/admin` pide la contraseña de `ADMIN_PASSWORD`. La cookie guarda un HMAC de la
+contraseña, no la contraseña, y se compara en tiempo constante.
 
 ## Estructura
 

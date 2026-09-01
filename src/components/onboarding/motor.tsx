@@ -8,13 +8,15 @@ import { EtapaNombre } from "@/components/onboarding/etapa-nombre";
 import { EtapaApodo } from "@/components/onboarding/etapa-apodo";
 import { EtapaConocemos } from "@/components/onboarding/etapa-conocemos";
 import { EtapaAcompanante } from "@/components/onboarding/etapa-acompanante";
-import { Boton } from "@/components/ui/boton";
-import type { Invitado } from "@/lib/tipos";
+import { EtapaCancion } from "@/components/onboarding/etapa-cancion";
+import type { Cancion, Invitado } from "@/lib/tipos";
 import { ETAPA_MAX, ETAPA_MIN } from "@/lib/tipos";
 
 type Props = {
   invitadoInicial: Invitado;
   nombreAcompananteInicial: string | null;
+  cancionInicial: Cancion | null;
+  totalCanciones: number;
 };
 
 const VARIANTES: Variants = {
@@ -34,8 +36,14 @@ const TRANSICION: Transition = {
   opacity: { duration: 0.18 },
 };
 
-export function MotorOnboarding({ invitadoInicial, nombreAcompananteInicial }: Props) {
+export function MotorOnboarding({
+  invitadoInicial,
+  nombreAcompananteInicial,
+  cancionInicial,
+  totalCanciones,
+}: Props) {
   const [invitado, setInvitado] = useState(invitadoInicial);
+  const [cancion, setCancion] = useState(cancionInicial);
   const [nombreAcompanante, setNombreAcompanante] = useState(
     nombreAcompananteInicial,
   );
@@ -90,28 +98,22 @@ export function MotorOnboarding({ invitadoInicial, nombreAcompananteInicial }: P
                 avanzar={avanzar}
               />
             )}
-            {etapa === 5 && <EtapaCancionPendiente alSeguir={() => avanzar(invitado)} />}
+            {etapa === 5 && (
+              <EtapaCancion
+                invitado={invitado}
+                cancion={cancion}
+                totalCanciones={totalCanciones}
+                avanzar={(actualizado, elegida) => {
+                  setCancion(elegida);
+                  avanzar(actualizado);
+                }}
+              />
+            )}
             {etapa === 6 && <EtapaInvitacionPendiente />}
           </motion.div>
         </AnimatePresence>
       </div>
     </main>
-  );
-}
-
-/** Provisional: se reemplaza en la etapa 3 del plan (Spotify). */
-function EtapaCancionPendiente({ alSeguir }: { alSeguir: () => void }) {
-  return (
-    <MarcoSlide
-      volanta="Etapa 5"
-      titulo="Tu canción"
-      descripcion="El buscador de Spotify se conecta en la siguiente entrega."
-      pie={
-        <Boton type="button" variante="borde" onClick={alSeguir} className="w-full">
-          Saltar por ahora
-        </Boton>
-      }
-    />
   );
 }
 

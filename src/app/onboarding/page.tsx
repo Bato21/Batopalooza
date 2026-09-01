@@ -2,25 +2,38 @@ import { redirect } from "next/navigation";
 import { obtenerSesionInvitado } from "@/lib/sesion";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { MotorOnboarding } from "@/components/onboarding/motor";
+import type { Cancion } from "@/lib/tipos";
 
 export default async function Onboarding() {
   const sesion = await obtenerSesionInvitado();
   if (!sesion) redirect("/");
 
+  const supabase = await crearClienteServidor();
+
   // Nombre de la persona a la que acompaña (RLS no deja leer su fila completa).
   let nombreAcompanante: string | null = null;
   if (sesion.invitado.acompanante_de_id) {
-    const supabase = await crearClienteServidor();
     const { data } = await supabase.rpc("nombre_invitado", {
       p_id: sesion.invitado.acompanante_de_id,
     });
     nombreAcompanante = (data as string | null) ?? null;
   }
 
+  const [{ data: cancion }, { data: total }] = await Promise.all([
+    supabase
+      .from("songs")
+      .select("*")
+      .eq("guest_id", sesion.invitado.id)
+      .maybeSingle<Cancion>(),
+    supabase.rpc("contar_canciones"),
+  ]);
+
   return (
     <MotorOnboarding
       invitadoInicial={sesion.invitado}
       nombreAcompananteInicial={nombreAcompanante}
+      cancionInicial={cancion ?? null}
+      totalCanciones={Number(total ?? 0)}
     />
   );
 }

@@ -1,0 +1,45 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { buscarCanciones } from "@/lib/spotify/servidor";
+
+/** Buscador de canciones. Client Credentials del lado del servidor. */
+export async function GET(request: NextRequest) {
+  const consulta = request.nextUrl.searchParams.get("q")?.trim() ?? "";
+
+  if (consulta.length < 2) {
+    return NextResponse.json({ resultados: [] });
+  }
+
+  const supabase = await crearClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Sin sesión" }, { status: 401 });
+  }
+
+  // 30 búsquedas por minuto por invitado
+  const { data: permitido } = await supabase.rpc("chequear_rate_limit", {
+    p_clave: `buscar_spotify:${user.id}`,
+    p_limite: 30,
+    p_ventana_seg: 60,
+  });
+
+  if (permitido === false) {
+    return NextResponse.json(
+      { error: "Demasiadas búsquedas seguidas. Espera unos segundos." },
+      { status: 429 },
+    );
+  }
+
+  try {
+    const resultados = await buscarCanciones(consulta.slice(0, 100));
+    return NextResponse.json({ resultados });
+  } catch {
+    return NextResponse.json(
+      { error: "Spotify no respondió. Inténtalo de nuevo." },
+      { status: 502 },
+    );
+  }
+}

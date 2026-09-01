@@ -1,7 +1,14 @@
 "use server";
 
 import { crearClienteServidor } from "@/lib/supabase/servidor";
-import type { ComoNosConocemos, Invitado } from "@/lib/tipos";
+import { crearClienteAdmin } from "@/lib/supabase/admin";
+import {
+  agregarPistaAPlaylist,
+  obtenerCancion,
+  quitarPistaDePlaylist,
+} from "@/lib/spotify/servidor";
+import { procesarPendientes } from "@/lib/spotify/cola";
+import type { Cancion, ComoNosConocemos, Invitado } from "@/lib/tipos";
 import { ETAPA_MAX, ETAPA_MIN } from "@/lib/tipos";
 
 export type Resultado =
@@ -168,4 +175,131 @@ export async function guardarAcompanante(
     { acompanante_de_id: null, acompanante_de_texto: texto },
     5,
   );
+}
+
+/* ------------------------------------------------------------------ *
+ * Etapa 5 · Tu canción
+ * ------------------------------------------------------------------ */
+
+export type ResultadoCancion =
+  | { ok: true; invitado: Invitado; cancion: Cancion; total: number; enPlaylist: boolean }
+  | { ok: false; error: string };
+
+export async function guardarCancion(trackId: string): Promise<ResultadoCancion> {
+  const supabase = await crearClienteServidor();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { ok: false, error: SIN_SESION };
+
+  const { data: invitado } = await supabase
+    .from("guests")
+    .select("id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!invitado) return { ok: false, error: SIN_SESION };
+
+  // Releemos la pista desde Spotify: no confiamos en lo que manda el navegador.
+  const pista = await obtenerCancion(trackId);
+  if (!pista) {
+    return { ok: false, error: "Esa canción ya no existe en Spotify. Elige otra." };
+  }
+
+  // A partir de aquí escribimos con service_role: hay que mirar filas de otros
+  // invitados para no duplicar pistas en la playlist real.
+  const admin = crearClienteAdmin();
+
+  const { data: anterior } = await admin
+    .from("songs")
+    .select("id, spotify_track_id, agregada_a_playlist")
+    .eq("guest_id", invitado.id)
+    .maybeSingle();
+
+  const cambioDePista =
+    Boolean(anterior) && anterior!.spotify_track_id !== pista.id;
+
+  // Si cambió de canción y nadie más pidió la anterior, la sacamos de la playlist.
+  if (cambioDePista && anterior!.agregada_a_playlist) {
+    const { count } = await admin
+      .from("songs")
+      .select("id", { count: "exact", head: true })
+      .eq("spotify_track_id", anterior!.spotify_track_id)
+      .neq("guest_id", invitado.id);
+
+    if (!count) {
+      await quitarPistaDePlaylist(anterior!.spotify_track_id as string);
+    }
+  }
+
+  // ¿Alguien más ya la pidió y sí entró a la playlist? Entonces no la duplicamos.
+  const { data: gemela } = await admin
+    .from("songs")
+    .select("id")
+    .eq("spotify_track_id", pista.id)
+    .eq("agregada_a_playlist", true)
+    .neq("guest_id", invitado.id)
+    .limit(1)
+    .maybeSingle();
+
+  const fila = {
+    guest_id: invitado.id,
+    spotify_track_id: pista.id,
+    titulo: pista.titulo,
+    artista: pista.artista,
+    album: pista.album,
+    cover_url: pista.coverUrl,
+    preview_url: pista.previewUrl,
+    agregada_a_playlist: Boolean(gemela),
+    intentos_playlist: 0,
+    ultimo_error: null as string | null,
+  };
+
+  const { data: guardada, error: errorGuardar } = await admin
+    .from("songs")
+    .upsert(fila, { onConflict: "guest_id" })
+    .select("*")
+    .single<Cancion>();
+
+  if (errorGuardar || !guardada) {
+    return { ok: false, error: SIN_GUARDAR };
+  }
+
+  // La canción ya está a salvo en la DB. Si Spotify falla ahora, queda en la
+  // cola de reintento y el invitado no se entera de nada.
+  let enPlaylist = Boolean(gemela);
+
+  if (!enPlaylist) {
+    const intento = await agregarPistaAPlaylist(pista.id);
+    enPlaylist = intento.ok;
+
+    await admin
+      .from("songs")
+      .update({
+        agregada_a_playlist: intento.ok,
+        intentos_playlist: 1,
+        ultimo_error: intento.ok ? null : (intento.error ?? "error desconocido"),
+      })
+      .eq("id", guardada.id);
+
+    // De paso, empujamos un poco la cola atrasada.
+    if (intento.ok) await procesarPendientes(3);
+  }
+
+  const { count: total } = await admin
+    .from("songs")
+    .select("id", { count: "exact", head: true });
+
+  const avance = await actualizarInvitado({}, 6);
+  if (!avance.ok) return { ok: false, error: avance.error };
+
+  return {
+    ok: true,
+    invitado: avance.invitado,
+    cancion: { ...guardada, agregada_a_playlist: enPlaylist },
+    total: total ?? 0,
+    enPlaylist,
+  };
 }
