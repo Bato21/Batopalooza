@@ -160,6 +160,36 @@ reintenta la próxima vez que la abra.
 Desde aquí todavía se puede volver atrás con la flecha, que es la única forma de
 cambiar la canción una vez terminado el onboarding.
 
+## La galería (etapa 5)
+
+`/galeria` es donde aterriza el invitado una vez terminado el onboarding. Tiene
+dos pestañas:
+
+- **Fotos** — grilla de todas, con filtros por quién las subió (`fotografos()`)
+  y "cargar más" de 30 en 30. Al tocar una se abre a pantalla completa, con
+  flechas en escritorio y swipe en el teléfono.
+- **Playlist** — todas las canciones con el nombre de quien pidió cada una, con
+  preview escuchable y la tuya marcada.
+
+**Las fotos se reducen en el navegador** antes de subirlas (máximo 1600 px de
+lado, JPEG), porque salen del teléfono pesando varios MB y el bucket tiene tope
+de 5. Si el navegador no sabe decodificar el archivo (HEIC fuera de Safari), se
+sube el original: el bucket acepta HEIC igual. La orientación EXIF se respeta,
+así que las verticales no quedan acostadas.
+
+El bucket es privado, así que las imágenes se sirven con **URLs firmadas** que
+duran 4 horas. Sin firma, Storage responde 400.
+
+La subida va directo del navegador a Storage (no pasa por el servidor) y las dos
+escrituras las cubre RLS: solo puedes escribir en tu carpeta `<user_id>/…` y solo
+si tienes el onboarding completo.
+
+**Se sube todo y no se borra nada.** La app no tiene botón de borrar ni panel de
+moderación: ni el que subió una foto ni el admin pueden quitarla desde la web.
+La columna `photos.aprobada` existe y `galeria()` la filtra, pero nada la pone en
+`false`. Si alguna vez hay que sacar una foto, es a mano desde el dashboard de
+Supabase (la fila en `photos` y el archivo en el bucket).
+
 ## Admin
 
 `/admin` pide la contraseña de `ADMIN_PASSWORD`. La cookie guarda un HMAC de la
@@ -179,18 +209,28 @@ src/
       acciones.ts         server actions: guarda cada etapa en la DB
     api/invitados/buscar  autocompletado (con rate limit)
     api/calendario        .ics del evento (pide sesión)
-    galeria/              galería + playlist (etapa 5)
+    galeria/
+      page.tsx            carga fotos, fotógrafos y playlist
+      acciones.ts         paginación y refresco de la grilla
   components/
     onboarding/
       motor.tsx           máquina de slides + transiciones
       barra-progreso.tsx  progreso y botón atrás
       marco-slide.tsx     estructura común de cada etapa
       etapa-*.tsx         una por etapa
+    galeria/
+      vista-galeria.tsx   las dos pestañas y su estado
+      subir-fotos.tsx     reduce y sube al bucket
+      grilla-fotos.tsx    grilla, filtros y "cargar más"
+      visor-foto.tsx      pantalla completa con swipe
+      lista-playlist.tsx  la playlist con quién pidió cada una
   lib/
     supabase/             clientes navegador / servidor / admin
     sesion.ts             sesión + fila de guests
     evento.ts             datos del evento desde config
     fechas.ts             config (texto) → instante absoluto
     ics.ts                armado del archivo de calendario
+    galeria.ts            lectura de fotos + URLs firmadas
+    imagen.ts             reducción de fotos en el navegador
   proxy.ts                refresco de sesión y rutas privadas
 ```
