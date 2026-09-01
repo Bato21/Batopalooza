@@ -35,7 +35,28 @@ export async function GET(request: NextRequest) {
 
   try {
     const resultados = await buscarCanciones(consulta.slice(0, 100));
-    return NextResponse.json({ resultados });
+
+    // Marcamos las que ya pidió alguien, para que no se repitan en la playlist.
+    const { data: tomadas } = await supabase.rpc("canciones_tomadas", {
+      p_ids: resultados.map((pista) => pista.id),
+    });
+
+    const porPista = new Map(
+      ((tomadas ?? []) as { spotify_track_id: string; pedida_por: string; es_mia: boolean }[]).map(
+        (fila) => [fila.spotify_track_id, fila],
+      ),
+    );
+
+    return NextResponse.json({
+      resultados: resultados.map((pista) => {
+        const tomada = porPista.get(pista.id);
+        return {
+          ...pista,
+          tomadaPor: tomada && !tomada.es_mia ? tomada.pedida_por : null,
+          esMia: Boolean(tomada?.es_mia),
+        };
+      }),
+    });
   } catch {
     return NextResponse.json(
       { error: "Spotify no respondió. Inténtalo de nuevo." },

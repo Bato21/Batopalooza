@@ -13,6 +13,10 @@ type Props = {
   pista: PistaVisual;
   /** Texto extra bajo el título (ej. quién la pidió). */
   pie?: string | null;
+  /** Si otra persona ya la eligió, su nombre. La fila queda no elegible. */
+  tomadaPor?: string | null;
+  /** Marca visual para la canción propia. */
+  esMia?: boolean;
   sonando?: boolean;
   cargandoPreview?: boolean;
   sinPreview?: boolean;
@@ -25,6 +29,8 @@ type Props = {
 export function FilaCancion({
   pista,
   pie,
+  tomadaPor = null,
+  esMia = false,
   sonando = false,
   cargandoPreview = false,
   sinPreview = false,
@@ -35,7 +41,11 @@ export function FilaCancion({
 }: Props) {
   const contenido = (
     <>
-      <span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-superficie-2">
+      <span
+        className={`relative size-14 shrink-0 overflow-hidden rounded-xl bg-superficie-2 ${
+          tomadaPor ? "opacity-40" : ""
+        }`}
+      >
         {pista.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -53,14 +63,22 @@ export function FilaCancion({
         )}
       </span>
 
-      <span className="min-w-0 flex-1">
+      <span className={`min-w-0 flex-1 ${tomadaPor ? "opacity-60" : ""}`}>
         <span className="block truncate font-semibold leading-tight">
           {pista.titulo}
         </span>
         <span className="block truncate text-sm text-texto-tenue">
           {pista.artista}
         </span>
-        {pie ? (
+        {tomadaPor ? (
+          <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-primario/20 px-2 py-0.5 text-xs font-semibold text-primario-suave">
+            Ya la pidió {tomadaPor}
+          </span>
+        ) : esMia ? (
+          <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-acento/20 px-2 py-0.5 text-xs font-semibold text-acento">
+            Es la tuya
+          </span>
+        ) : pie ? (
           <span className="block truncate text-xs text-primario-suave">{pie}</span>
         ) : pista.album ? (
           <span className="block truncate text-xs text-texto-tenue/70">
@@ -78,15 +96,20 @@ export function FilaCancion({
     </>
   );
 
+  // Una canción ya pedida por otra persona se puede escuchar, pero no elegir.
+  const elegible = alElegir && !tomadaPor;
+
   return (
     <div
       className={`flex items-center gap-3 rounded-2xl border p-2.5 transition-all duration-150 ${
         seleccionada
           ? "border-acento bg-acento/10"
-          : "border-borde bg-superficie/60 hover:border-borde-fuerte"
+          : tomadaPor
+            ? "border-dashed border-borde bg-superficie/30"
+            : "border-borde bg-superficie/60 hover:border-borde-fuerte"
       }`}
     >
-      {alElegir ? (
+      {elegible ? (
         <button
           type="button"
           onClick={alElegir}

@@ -29,25 +29,6 @@ export async function procesarPendientes(
 
   for (const cancion of pendientes) {
     const trackId = cancion.spotify_track_id as string;
-
-    // Si otra persona ya la pidió y sí entró, no la duplicamos.
-    const { data: gemela } = await supabase
-      .from("songs")
-      .select("id")
-      .eq("spotify_track_id", trackId)
-      .eq("agregada_a_playlist", true)
-      .limit(1)
-      .maybeSingle();
-
-    if (gemela) {
-      await supabase
-        .from("songs")
-        .update({ agregada_a_playlist: true, ultimo_error: null })
-        .eq("id", cancion.id);
-      agregadas += 1;
-      continue;
-    }
-
     const resultado = await agregarPistaAPlaylist(trackId);
 
     await supabase

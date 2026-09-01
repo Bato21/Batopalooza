@@ -114,6 +114,12 @@ y queda en cola (`agregada_a_playlist = false`). La cola se reintenta sola cada
 vez que alguien elige canción, y a mano desde `/admin/spotify`. El invitado
 nunca ve el error.
 
+**Sin canciones repetidas:** una pista solo puede estar pedida por una persona
+(índice único en `songs.spotify_track_id`). En el buscador, las que ya eligió
+alguien salen apagadas y con el nombre de quien las pidió — se pueden escuchar,
+pero no elegir. Si dos personas eligen la misma a la vez, la segunda recibe
+"X se te adelantó con esa canción".
+
 Dos detalles que ya están resueltos:
 
 - Spotify devuelve `preview_url: null` para apps nuevas. Cuando pasa, la app

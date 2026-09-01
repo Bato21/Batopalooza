@@ -16,6 +16,9 @@ type CancionSpotify = {
   album: string | null;
   coverUrl: string | null;
   previewUrl: string | null;
+  /** Nombre de quien ya la eligió, si otra persona se adelantó. */
+  tomadaPor: string | null;
+  esMia: boolean;
 };
 
 type Props = {
@@ -236,6 +239,8 @@ export function EtapaCancion({ invitado, cancion, totalCanciones, avanzar }: Pro
                   <FilaCancion
                     key={pista.id}
                     pista={pista}
+                    tomadaPor={pista.tomadaPor}
+                    esMia={pista.esMia}
                     guardando={guardando === pista.id}
                     sonando={reproductor.sonando === pista.id}
                     cargandoPreview={reproductor.cargando === pista.id}
@@ -244,6 +249,13 @@ export function EtapaCancion({ invitado, cancion, totalCanciones, avanzar }: Pro
                     alReproducir={() => reproductor.alternar(pista)}
                   />
                 ))}
+
+              {!buscando && resultados.some((pista) => pista.tomadaPor) && (
+                <p className="px-1 pt-1 text-xs text-texto-tenue">
+                  Las canciones apagadas ya las pidió alguien. Puedes
+                  escucharlas, pero para la playlist elige otra.
+                </p>
+              )}
 
               {sinResultados && (
                 <p className="px-1 py-3 text-sm text-texto-tenue">
