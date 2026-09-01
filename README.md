@@ -97,27 +97,46 @@ delete from auth.users where email like '%@batopalooza.test';
 
 ## Auth
 
-Magic link, sin contraseñas. Al crearse el usuario, un trigger de Postgres crea
-automáticamente su fila en `guests`.
+**Correo + una contraseña común para toda la fiesta.** No se envía ningún
+correo. Al crearse el usuario, un trigger de Postgres crea su fila en `guests`.
 
-El enlace del correo aterriza en `/auth/callback` (flujo PKCE) y **debe abrirse
-en el mismo navegador** que lo pidió.
+### Por qué no hay magic link
 
-Para que también funcione abriéndolo en otro dispositivo, en el dashboard →
-Authentication → Email Templates → Magic Link, reemplaza el cuerpo por:
+Se intentó primero y no sirve. El servicio de correo integrado de Supabase
+tiene dos límites: va a **2 mensajes por hora** y, sobre todo, **solo entrega a
+direcciones que sean miembros del equipo del proyecto** — al resto les responde
+`Email address not authorized`. Con ~150 invitados eso significa que no se le
+puede mandar el enlace a ninguno. Para usar correo habría que contratar un SMTP
+externo y verificar un dominio propio por DNS.
 
-```html
-<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=magiclink">
-  Entrar a la fiesta
-</a>
-```
+### Cómo funciona
 
-La ruta `/auth/confirm` ya está implementada.
+El enlace que se reparte por WhatsApp lleva la contraseña:
+`https://batopalooza.vercel.app/?clave=LACLAVE`. Así el invitado solo escribe
+su correo. Por dentro se intenta `signInWithPassword` y, si la cuenta no
+existe, `signUp`; si `signUp` responde "ya registrado", es que se equivocó de
+contraseña.
 
-### Antes de desplegar
+Se sigue pidiendo el correo porque es su identidad: el mismo correo en otro
+teléfono recupera su canción y sus fotos. Y porque así RLS, Storage y las
+funciones de Postgres siguen apoyadas en `auth.uid()` sin cambiar nada.
 
-En Authentication → URL Configuration hay que agregar la URL de Vercel como
-Site URL y a la lista de Redirect URLs (`https://.../auth/callback`).
+**El precio:** cualquiera con la contraseña puede entrar como otro invitado
+escribiendo su correo. Para un cumpleaños entre amigos es asumible.
+
+### Configuración obligatoria en el dashboard
+
+Authentication → Providers → Email → **desactivar "Confirm email"**. Sin eso,
+`signUp` no devuelve sesión y nadie puede entrar. La app detecta el caso y lo
+dice en pantalla en vez de quedarse en bucle.
+
+Dos límites que conviene tener presentes:
+
+- Los registros van a **30 por hora y por IP**. Si 150 personas se registran en
+  la fiesta con el WiFi del local (una sola IP), solo pasan 30 por hora. Que se
+  registren antes, desde sus datos móviles.
+- Supabase rechaza dominios reservados (`.test`, `example.com`). Los correos
+  normales (gmail, outlook, icloud) pasan sin problema.
 
 ## Spotify
 
@@ -231,8 +250,6 @@ Siguen sin hacerse la lista de invitados y el árbol de acompañantes.
 src/
   app/
     page.tsx              landing + login (etapa 0)
-    auth/callback         canje del magic link (PKCE)
-    auth/confirm          canje alternativo (token_hash, multi-dispositivo)
     auth/salir            cerrar sesión
     onboarding/
       page.tsx            carga la sesión y monta el motor

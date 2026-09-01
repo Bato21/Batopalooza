@@ -3,12 +3,6 @@ import { obtenerSesionInvitado } from "@/lib/sesion";
 import { obtenerEvento } from "@/lib/evento";
 import { FormularioLogin } from "@/components/formulario-login";
 
-const ERRORES: Record<string, string> = {
-  enlace_invalido: "Ese enlace no sirve. Pide uno nuevo aquí abajo.",
-  enlace_expirado:
-    "El enlace expiró o se abrió en otro navegador. Pide uno nuevo y ábrelo en este mismo teléfono.",
-};
-
 export default async function Inicio({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
   const sesion = await obtenerSesionInvitado();
@@ -18,9 +12,9 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
   }
 
   const evento = await obtenerEvento();
-  const claveError = typeof params.error === "string" ? params.error : null;
-  const error = claveError ? (ERRORES[claveError] ?? null) : null;
   const proximo = typeof params.proximo === "string" ? params.proximo : undefined;
+  // La contraseña de la fiesta viaja en el enlace que se reparte por WhatsApp.
+  const clave = typeof params.clave === "string" ? params.clave : undefined;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-between px-6 py-10">
@@ -43,16 +37,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
           Entra con tu correo y te tomas 1 minuto en registrarte.
         </h2>
 
-        {error && (
-          <p
-            role="alert"
-            className="mb-5 rounded-2xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error"
-          >
-            {error}
-          </p>
-        )}
-
-        <FormularioLogin proximo={proximo} />
+        <FormularioLogin proximo={proximo} claveSugerida={clave} />
       </section>
 
       <footer className="text-sm text-texto-tenue">
