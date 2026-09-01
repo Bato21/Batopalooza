@@ -85,15 +85,27 @@ que ser una sola.
 | `evento_lugar_nombre` / `evento_direccion` | TBA / Por confirmar |
 | `evento_dress_code` | Sin dress code: ven como quieras |
 
-## Invitados de prueba
+## Empezar de cero
 
-En la DB hay dos invitados falsos para probar el autocompletado:
-`prueba-a@batopalooza.test` (Anita) y `prueba-b@batopalooza.test` (Benja).
-Hay que borrarlos antes de la fiesta:
+La base se vació el 1 de septiembre de 2026: cero invitados, cero canciones,
+cero fotos. La playlist de Spotify existe y está vacía, la cuenta sigue
+conectada y los datos del evento en `config` se conservaron.
+
+Para volver a dejarla limpia (borra **todo**, sin vuelta atrás):
 
 ```sql
-delete from auth.users where email like '%@batopalooza.test';
+delete from photos;
+delete from songs;
+delete from guests;
+delete from auth.users;
 ```
+
+Eso no toca la playlist de Spotify: las pistas hay que sacarlas aparte con
+`DELETE /playlists/{id}/items`, o a mano desde la app de Spotify.
+
+Ojo con crear invitados de prueba por la API de admin: nacen **sin
+contraseña**, así que no pueden entrar con el flujo actual. Para probar,
+regístrate como un invitado más desde `/?clave=…`.
 
 ## Auth
 
