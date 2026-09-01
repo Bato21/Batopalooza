@@ -21,8 +21,7 @@ Abre http://localhost:3000
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto Supabase | listo |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave pública (RLS la limita) | listo |
-| `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta para el panel de admin | listo en local |
-| `NEXT_PUBLIC_SITE_URL` | URL del sitio | listo |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta para el panel de admin | listo |
 | `ADMIN_PASSWORD` | Contraseña de `/admin` | cámbiala |
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | App de Spotify | listo |
 
@@ -54,8 +53,16 @@ Bucket de Storage: `fotos` (privado, máx 5 MB por archivo).
 
 ### Datos del evento
 
-Están en la tabla `config`, no en el código. Cuando se confirme el local o la
-fecha se editan desde `/admin` (etapa 6) y la app entera se actualiza sola:
+Están en la tabla `config`, no en el código. Se editan desde **`/admin/evento`**
+y la app entera se actualiza sola. Esa página valida lo que escribes con el
+mismo cálculo que usan la cuenta regresiva y el `.ics`, y te muestra arriba a
+qué instante apunta la configuración actual: si te equivocas de zona horaria o
+de fecha, lo ves ahí y no en la tarjeta de un invitado.
+
+Ojo con la diferencia entre los dos campos de fecha: `evento_fecha_texto` es lo
+que leen los invitados y puede ser vago ("20 o 21 de noviembre"), mientras que
+`evento_fecha_iso` es la que mueve la cuenta regresiva y el calendario, y tiene
+que ser una sola.
 
 | clave | valor actual |
 |---|---|
@@ -195,6 +202,11 @@ Supabase (la fila en `photos` y el archivo en el bucket).
 `/admin` pide la contraseña de `ADMIN_PASSWORD`. La cookie guarda un HMAC de la
 contraseña, no la contraseña, y se compara en tiempo constante.
 
+- **`/admin/evento`** — fecha, hora, lugar, dirección, zona horaria y dress code.
+- **`/admin/spotify`** — conectar la cuenta, crear la playlist y reintentar la cola.
+
+Siguen sin hacerse la lista de invitados y el árbol de acompañantes.
+
 ## Estructura
 
 ```
@@ -207,6 +219,7 @@ src/
     onboarding/
       page.tsx            carga la sesión y monta el motor
       acciones.ts         server actions: guarda cada etapa en la DB
+    admin/evento/         editor de los datos del evento
     api/invitados/buscar  autocompletado (con rate limit)
     api/calendario        .ics del evento (pide sesión)
     galeria/
