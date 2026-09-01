@@ -12,6 +12,14 @@ const ESTILOS: Record<Variante, string> = {
   fantasma: "text-texto-tenue hover:text-texto bg-transparent",
 };
 
+const BASE =
+  "inline-flex h-14 items-center justify-center gap-2 rounded-full px-7 text-base font-semibold tracking-tight transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40";
+
+/** Para los enlaces que tienen que verse como botón (descargas, links externos). */
+export function estilosBoton(variante: Variante = "primario", extra = ""): string {
+  return `${BASE} ${ESTILOS[variante]} ${extra}`;
+}
+
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   variante?: Variante;
   cargando?: boolean;
@@ -30,7 +38,7 @@ export function Boton({
     <button
       {...props}
       disabled={disabled || cargando}
-      className={`inline-flex h-14 items-center justify-center gap-2 rounded-full px-7 text-base font-semibold tracking-tight transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${ESTILOS[variante]} ${className}`}
+      className={estilosBoton(variante, className)}
     >
       {cargando && (
         <span
