@@ -159,6 +159,26 @@ alguien salen apagadas y con el nombre de quien las pidió — se pueden escucha
 pero no elegir. Si dos personas eligen la misma a la vez, la segunda recibe
 "X se te adelantó con esa canción".
 
+### La migración de la Web API (febrero 2026)
+
+Spotify cambió endpoints para las apps en **Development Mode**, y la app ya está
+adaptada. Si alguna vez vuelve a aparecer un `403 Forbidden` en una escritura,
+es por aquí:
+
+| Antes | Ahora |
+|---|---|
+| `POST /users/{id}/playlists` | `POST /me/playlists` |
+| `POST /playlists/{id}/tracks` | `POST /playlists/{id}/items` |
+| `DELETE /playlists/{id}/tracks` con `{tracks:[…]}` | `DELETE /playlists/{id}/items` con `{items:[…]}` |
+
+Al listar el contenido de una playlist, cada elemento trae la pista en `item`,
+no en `track`.
+
+**Development Mode ahora exige que el dueño de la app tenga Spotify Premium.**
+Si la suscripción caduca, la app deja de funcionar y las canciones se quedan en
+la cola de reintento. Los invitados no necesitan Premium ni cuenta de Spotify:
+solo el host autoriza.
+
 Dos detalles que ya están resueltos:
 
 - Spotify devuelve `preview_url: null` para apps nuevas. Cuando pasa, la app

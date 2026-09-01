@@ -321,7 +321,9 @@ export async function asegurarPlaylist(
   const perfil = yo.datos as { id: string; display_name?: string };
   await escribirConfig("spotify_cuenta", perfil.display_name ?? perfil.id, false);
 
-  const creada = await pedirComoHost(`/users/${perfil.id}/playlists`, {
+  // `/users/{id}/playlists` responde 403 desde la migración de la Web API de
+  // febrero de 2026: las apps en Development Mode tienen que usar `/me/playlists`.
+  const creada = await pedirComoHost("/me/playlists", {
     method: "POST",
     body: JSON.stringify({
       name: nombre,
@@ -353,7 +355,8 @@ export async function agregarPistaAPlaylist(
   const playlistId = await leerConfig("spotify_playlist_id");
   if (!playlistId) return { ok: false, error: "No hay playlist configurada." };
 
-  const resultado = await pedirComoHost(`/playlists/${playlistId}/tracks`, {
+  // En febrero de 2026 estos endpoints pasaron de `/tracks` a `/items`.
+  const resultado = await pedirComoHost(`/playlists/${playlistId}/items`, {
     method: "POST",
     body: JSON.stringify({ uris: [`spotify:track:${trackId}`] }),
   });
@@ -367,9 +370,10 @@ export async function quitarPistaDePlaylist(
   const playlistId = await leerConfig("spotify_playlist_id");
   if (!playlistId) return { ok: false, error: "No hay playlist configurada." };
 
-  const resultado = await pedirComoHost(`/playlists/${playlistId}/tracks`, {
+  // Además del path, el cuerpo cambió de `tracks` a `items`.
+  const resultado = await pedirComoHost(`/playlists/${playlistId}/items`, {
     method: "DELETE",
-    body: JSON.stringify({ tracks: [{ uri: `spotify:track:${trackId}` }] }),
+    body: JSON.stringify({ items: [{ uri: `spotify:track:${trackId}` }] }),
   });
 
   return resultado.ok ? { ok: true } : { ok: false, error: resultado.error };
