@@ -143,6 +143,14 @@ export const FOTOS_POR_PAGINA = 30;
  */
 export const FIRMA_SEGUNDOS = 4 * 60 * 60;
 
+/**
+ * Cuánto puede quedarse el navegador con cada foto. Los archivos son
+ * inmutables (nombre aleatorio, nunca se sobrescriben), así que se alinea con
+ * la vida de la firma: `lib/firmas.ts` reparte siempre la misma URL mientras
+ * dure, y con esto el navegador ni siquiera pregunta.
+ */
+export const CACHE_SEGUNDOS_FOTO = FIRMA_SEGUNDOS;
+
 /** Tope de subida del bucket. */
 export const MAX_BYTES_FOTO = 5 * 1024 * 1024;
 

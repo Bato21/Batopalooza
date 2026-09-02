@@ -6,6 +6,7 @@ import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { prepararFoto } from "@/lib/imagen";
 import {
   BUCKET_FOTOS,
+  CACHE_SEGUNDOS_FOTO,
   FIRMA_SEGUNDOS,
   MAX_BYTES_FOTO,
   type FotoGaleria,
@@ -74,7 +75,11 @@ export function SubirFotos({ userId, guestId, nombre, alSubir }: Props) {
 
       const { error: errorSubida } = await supabase.storage
         .from(BUCKET_FOTOS)
-        .upload(ruta, foto, { contentType: foto.type, upsert: false });
+        .upload(ruta, foto, {
+          contentType: foto.type,
+          cacheControl: String(CACHE_SEGUNDOS_FOTO),
+          upsert: false,
+        });
 
       if (errorSubida) {
         fallidas += 1;
@@ -86,10 +91,16 @@ export function SubirFotos({ userId, guestId, nombre, alSubir }: Props) {
       // y el invitado no se entera.
       let rutaMini: string | null = null;
       if (miniatura) {
-        const intento = `${base}-mini.jpg`;
+        // La extensión sale del archivo: puede ser webp o jpg según lo que
+        // sepa codificar el navegador.
+        const intento = `${base}-mini.${extensionDe(miniatura)}`;
         const { error } = await supabase.storage
           .from(BUCKET_FOTOS)
-          .upload(intento, miniatura, { contentType: "image/jpeg", upsert: false });
+          .upload(intento, miniatura, {
+            contentType: miniatura.type,
+            cacheControl: String(CACHE_SEGUNDOS_FOTO),
+            upsert: false,
+          });
         if (!error) rutaMini = intento;
       }
 

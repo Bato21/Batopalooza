@@ -87,9 +87,9 @@ que ser una sola.
 
 ## Empezar de cero
 
-La base se vació el 1 de septiembre de 2026: cero invitados, cero canciones,
-cero fotos. La playlist de Spotify existe y está vacía, la cuenta sigue
-conectada y los datos del evento en `config` se conservaron.
+La base se vació el 1 de septiembre de 2026. Los datos del evento en `config` se
+conservaron y la cuenta de Spotify sigue conectada. Desde entonces se han ido
+registrando invitados de verdad.
 
 Para volver a dejarla limpia (borra **todo**, sin vuelta atrás):
 
@@ -125,9 +125,7 @@ externo y verificar un dominio propio por DNS.
 
 El enlace que se reparte por WhatsApp lleva la contraseña:
 `https://batopalooza.vercel.app/?clave=LACLAVE`. Así el invitado solo escribe
-su correo. Por dentro se intenta `signInWithPassword` y, si la cuenta no
-existe, `signUp`; si `signUp` responde "ya registrado", es que se equivocó de
-contraseña.
+su correo.
 
 Se sigue pidiendo el correo porque es su identidad: el mismo correo en otro
 teléfono recupera su canción y sus fotos. Y porque así RLS, Storage y las
@@ -135,6 +133,37 @@ funciones de Postgres siguen apoyadas en `auth.uid()` sin cambiar nada.
 
 **El precio:** cualquiera con la contraseña puede entrar como otro invitado
 escribiendo su correo. Para un cumpleaños entre amigos es asumible.
+
+### Una persona, una cuenta
+
+El riesgo real no es que alguien entre de más: es que **la misma persona se
+duplique**. Un correo escrito distinto en el computador que en el teléfono no
+falla — crea un invitado nuevo, en blanco, mientras la canción y las fotos se
+quedan en la otra cuenta. Ya pasó una vez, con un `gmail.con` en vez de
+`gmail.com`.
+
+Tres cosas lo evitan:
+
+- **El correo se normaliza** antes de tocar Supabase (`src/lib/correo.ts`):
+  minúsculas, sin espacios, y en los proveedores que lo permiten sin la
+  etiqueta `+algo` ni —solo en Gmail— los puntos del usuario. Así
+  `Bato.Vial+fiesta@Gmail.com` y `batovial@gmail.com` son la misma cuenta.
+- **Nunca se crea una cuenta sin preguntar.** Primero `signInWithPassword`. Si
+  Supabase responde `invalid_credentials` (que puede ser "no existe" o
+  "contraseña mala", no los distingue), la app se detiene y muestra el correo
+  escrito: *no hay ninguna cuenta con esto*. Recién ahí, y solo si el invitado
+  confirma que es su primera vez, se llama a `signUp`. Si el dominio se parece
+  a uno conocido, se ofrece la corrección de un toque.
+- **El correo con el que entraste se ve en pantalla**, en la invitación y en la
+  galería, con un botón de salir al lado. Es lo que permite darse cuenta antes
+  de llenar de fotos la cuenta equivocada.
+
+El correo que funcionó queda en el `localStorage` del navegador y viene
+prellenado la próxima vez en ese dispositivo.
+
+Lo que **no** cubre nada de esto: alguien que use a propósito dos correos
+distintos. Eso solo se arregla a mano en la base, uniendo las dos filas de
+`guests`.
 
 ### Configuración obligatoria en el dashboard
 
@@ -243,18 +272,48 @@ dos pestañas:
   preview escuchable y la tuya marcada.
 
 **De cada foto se suben dos archivos**, ambos generados en el navegador: la
-grande (máximo 1600 px, JPEG) para el visor, y una miniatura (480 px, ~35 KB)
-que es la que pinta la grilla. Sin la miniatura, la grilla se descargaba el
-original de ~400 KB para mostrarlo a 120 px, y con 150 invitados eso agota los
-5 GB de egress del plan gratuito en una sola noche.
+grande (máximo 1600 px) para el visor, y una miniatura (480 px) que es la que
+pinta la grilla. Sin la miniatura, la grilla se descargaba el original de
+~400 KB para mostrarlo a 120 px, y con 150 invitados eso agota los 5 GB de
+egress del plan gratuito en una sola noche.
+
+Las dos salen en **WebP**, que pesa alrededor de un cuarto menos que JPEG a la
+misma calidad percibida. Un navegador que no sabe codificar WebP devuelve un
+PNG en vez de fallar, y un PNG de una foto pesa mucho más que el JPEG que
+queríamos evitar, así que se pregunta antes con un lienzo de 1×1 y se cae a
+JPEG cuando corresponde.
+
+La miniatura tiene además un **tope duro de 30 KB**: se prueba con calidad 0.72
+y se baja a 0.6 y 0.5 solo si no cabe. Con calidad fija, una foto con mucho
+detalle se disparaba a 60 KB. La grande no tiene tope — ahí manda la calidad.
+
+Dos salvaguardas para no degradar de más: si la foto ya cabe en 1600 px y pesa
+menos de 400 KB no se recomprime, y si recomprimir no baja el peso se sube el
+original tal cual.
 
 La miniatura es opcional: si el navegador no sabe decodificar el archivo (HEIC
 fuera de Safari) se sube solo el original, `photos.thumb_path` queda en `null`
 y la grilla cae al original. La orientación EXIF se respeta, así que las
 verticales no quedan acostadas.
 
+### Por qué las firmas se cachean
+
 El bucket es privado, así que las imágenes se sirven con **URLs firmadas** que
 duran 4 horas. Sin firma, Storage responde 400.
+
+El problema es que `createSignedUrls` devuelve **un token nuevo en cada
+llamada**, y para el navegador una URL distinta es una imagen distinta: cada
+refresco de `/galeria` se volvía a bajar las mismas miniaturas. El egress
+crecía con las visitas, no con las fotos.
+
+`src/lib/firmas.ts` guarda cada firma en memoria mientras siga viva (con media
+hora de margen, para no repartir una a punto de caducar), así todo el mundo
+recibe la misma URL y la caché del navegador acierta. Las fotos se suben además
+con `cacheControl` alineado a esas 4 horas: los archivos son inmutables, nunca
+se sobrescriben.
+
+No cambia quién ve qué: `galeria()` ya le muestra todas las fotos a cualquier
+invitado con el onboarding completo.
 
 La subida va directo del navegador a Storage (no pasa por el servidor) y las dos
 escrituras las cubre RLS: solo puedes escribir en tu carpeta `<user_id>/…` y solo

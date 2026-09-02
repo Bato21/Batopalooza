@@ -1,9 +1,8 @@
 import "server-only";
 
 import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { firmarRutas } from "@/lib/firmas";
 import {
-  BUCKET_FOTOS,
-  FIRMA_SEGUNDOS,
   FOTOS_POR_PAGINA,
   type CancionPlaylist,
   type FotoGaleria,
@@ -58,21 +57,12 @@ export async function obtenerFotos(
   if (filas.length === 0) return [];
 
   // Se firman las dos rutas de una vez: la grande para el visor y la miniatura
-  // para la grilla.
-  const rutas = [
+  // para la grilla. `firmarRutas` reutiliza las firmas que siguen vivas, y esa
+  // estabilidad es lo que permite que el navegador cachee las imágenes.
+  const porRuta = await firmarRutas(supabase, [
     ...filas.map((fila) => fila.storage_path),
     ...filas.flatMap((fila) => (fila.thumb_path ? [fila.thumb_path] : [])),
-  ];
-
-  const { data: firmadas } = await supabase.storage
-    .from(BUCKET_FOTOS)
-    .createSignedUrls(rutas, FIRMA_SEGUNDOS);
-
-  const porRuta = new Map(
-    (firmadas ?? [])
-      .filter((firma) => firma.path && firma.signedUrl)
-      .map((firma) => [firma.path as string, firma.signedUrl]),
-  );
+  ]);
 
   // Si una firma falla (archivo borrado a mano, por ejemplo), esa foto
   // simplemente no aparece en vez de romper la grilla entera.

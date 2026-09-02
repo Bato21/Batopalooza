@@ -15,26 +15,72 @@
  */
 
 const MAX_LADO = 1600;
-const CALIDAD = 0.82;
+/** WebP rinde más que JPEG a igual número, así que 0.80 se ve como el 0.82 de antes. */
+const CALIDAD = 0.8;
 
+/** La grilla las pinta a ~160 px; 480 cubre pantallas de 3x. */
 const MAX_LADO_MINIATURA = 480;
-const CALIDAD_MINIATURA = 0.7;
+
+/**
+ * Escalera de calidad de la miniatura. Se baja solo si el archivo no cabe en
+ * el tope: una foto con mucho detalle se disparaba a 60 KB con calidad fija.
+ */
+const CALIDADES_MINIATURA = [0.72, 0.6, 0.5];
+const MAX_BYTES_MINIATURA = 30 * 1024;
 
 /** Bajo esto no vale la pena recomprimir la grande. */
 const YA_ES_LIVIANA = 400 * 1024;
 
-function cambiarExtension(nombre: string, sufijo: string): string {
+function nombreBase(nombre: string, sufijo: string): string {
   const base = nombre.replace(/\.[^.]+$/, "") || "foto";
-  return `${base.slice(0, 60)}${sufijo}.jpg`;
+  return `${base.slice(0, 60)}${sufijo}`;
 }
 
-/** Dibuja el bitmap escalado y lo devuelve como JPEG. */
-async function aJpeg(
-  bitmap: ImageBitmap,
-  maxLado: number,
+function aBlob(
+  lienzo: HTMLCanvasElement,
+  tipo: string,
   calidad: number,
-  nombre: string,
-): Promise<File | null> {
+): Promise<Blob | null> {
+  return new Promise((resolver) => lienzo.toBlob(resolver, tipo, calidad));
+}
+
+/**
+ * Un navegador que no sabe codificar WebP no falla: devuelve un PNG. Y un PNG
+ * de una foto pesa varias veces lo que el JPEG que queríamos evitar, así que
+ * hay que preguntar antes en vez de descubrirlo por el peso.
+ *
+ * Se pregunta una sola vez con un lienzo de 1×1: Safari recién sabe hacerlo en
+ * versiones recientes, y sin esto cada foto de la tanda pagaría una
+ * codificación PNG entera para tirarla a la basura.
+ */
+let soportaWebp: boolean | null = null;
+
+function puedeWebp(): boolean {
+  if (soportaWebp === null) {
+    const prueba = document.createElement("canvas");
+    prueba.width = 1;
+    prueba.height = 1;
+    soportaWebp = prueba.toDataURL("image/webp").startsWith("data:image/webp");
+  }
+  return soportaWebp;
+}
+
+/** WebP pesa un cuarto menos que JPEG a la misma calidad percibida. */
+async function codificar(
+  lienzo: HTMLCanvasElement,
+  calidad: number,
+): Promise<{ blob: Blob; tipo: string } | null> {
+  if (puedeWebp()) {
+    const webp = await aBlob(lienzo, "image/webp", calidad);
+    // El tipo se vuelve a mirar por si acaso: es gratis y evita subir un PNG.
+    if (webp && webp.type === "image/webp") return { blob: webp, tipo: "image/webp" };
+  }
+
+  const jpeg = await aBlob(lienzo, "image/jpeg", calidad);
+  return jpeg ? { blob: jpeg, tipo: "image/jpeg" } : null;
+}
+
+function dibujar(bitmap: ImageBitmap, maxLado: number): HTMLCanvasElement | null {
   const escala = Math.min(1, maxLado / Math.max(bitmap.width, bitmap.height));
   const ancho = Math.max(1, Math.round(bitmap.width * escala));
   const alto = Math.max(1, Math.round(bitmap.height * escala));
@@ -47,14 +93,39 @@ async function aJpeg(
   if (!pincel) return null;
 
   pincel.drawImage(bitmap, 0, 0, ancho, alto);
+  return lienzo;
+}
 
-  const blob = await new Promise<Blob | null>((resolver) =>
-    lienzo.toBlob(resolver, "image/jpeg", calidad),
-  );
-  if (!blob) return null;
+/**
+ * Escala el bitmap y lo codifica probando las calidades en orden hasta que el
+ * archivo cabe en `topeBytes`. Sin tope, se usa la primera y ya.
+ */
+async function comprimir(
+  bitmap: ImageBitmap,
+  maxLado: number,
+  calidades: number[],
+  topeBytes: number | null,
+  nombre: string,
+): Promise<File | null> {
+  const lienzo = dibujar(bitmap, maxLado);
+  if (!lienzo) return null;
 
-  return new File([blob], nombre, {
-    type: "image/jpeg",
+  let ultima: { blob: Blob; tipo: string } | null = null;
+
+  for (const calidad of calidades) {
+    const salida = await codificar(lienzo, calidad);
+    if (!salida) break;
+
+    ultima = salida;
+    if (topeBytes === null || salida.blob.size <= topeBytes) break;
+  }
+
+  if (!ultima) return null;
+
+  const extension = ultima.tipo === "image/webp" ? "webp" : "jpg";
+
+  return new File([ultima.blob], `${nombre}.${extension}`, {
+    type: ultima.tipo,
     lastModified: Date.now(),
   });
 }
@@ -85,13 +156,14 @@ export async function prepararFoto(archivo: File): Promise<FotoPreparada> {
 
     const grande = cabeEntera
       ? null
-      : await aJpeg(bitmap, MAX_LADO, CALIDAD, cambiarExtension(archivo.name, ""));
+      : await comprimir(bitmap, MAX_LADO, [CALIDAD], null, nombreBase(archivo.name, ""));
 
-    const miniatura = await aJpeg(
+    const miniatura = await comprimir(
       bitmap,
       MAX_LADO_MINIATURA,
-      CALIDAD_MINIATURA,
-      cambiarExtension(archivo.name, "-mini"),
+      CALIDADES_MINIATURA,
+      MAX_BYTES_MINIATURA,
+      nombreBase(archivo.name, "-mini"),
     );
 
     // Si recomprimir no ganó nada, se queda el original.
