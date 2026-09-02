@@ -28,8 +28,10 @@ export function GrillaFotos({
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Sangra hasta el borde para que se note que hay más fichas al lado.
+          Los márgenes negativos tienen que igualar el padding del `main`. */}
       {fotografos.length > 1 && (
-        <div className="sin-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6">
+        <div className="sin-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
           <Ficha
             activa={filtro === null}
             alPulsar={() => alFiltrar(null)}
@@ -121,7 +123,7 @@ function Ficha({
       type="button"
       onClick={alPulsar}
       aria-pressed={activa}
-      className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-all duration-200 ${
+      className={`inline-flex h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition-all duration-200 ${
         activa
           ? "border-acento bg-acento/15 text-acento"
           : "border-borde text-texto-tenue hover:border-borde-fuerte hover:text-texto"

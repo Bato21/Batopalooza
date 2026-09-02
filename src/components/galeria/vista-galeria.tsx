@@ -8,6 +8,7 @@ import { GrillaFotos } from "@/components/galeria/grilla-fotos";
 import { ListaPlaylist } from "@/components/galeria/lista-playlist";
 import { SubirFotos } from "@/components/galeria/subir-fotos";
 import { VisorFoto } from "@/components/galeria/visor-foto";
+import { Identidad } from "@/components/ui/identidad";
 import {
   FOTOS_POR_PAGINA,
   type CancionPlaylist,
@@ -19,6 +20,7 @@ type Props = {
   userId: string;
   guestId: string;
   nombre: string;
+  correo: string;
   fotosIniciales: FotoGaleria[];
   fotografosIniciales: Fotografo[];
   playlist: CancionPlaylist[];
@@ -32,6 +34,7 @@ export function VistaGaleria({
   userId,
   guestId,
   nombre,
+  correo,
   fotosIniciales,
   fotografosIniciales,
   playlist,
@@ -88,22 +91,25 @@ export function VistaGaleria({
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-5 px-6 pb-[calc(env(safe-area-inset-bottom)+2rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)]">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.28em] text-acento">
-            Batopalooza
-          </p>
-          <h1 className="titulo mt-1 text-4xl">
-            Hola, <span className="degradado">{nombre}</span>
-          </h1>
+    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-5 px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)] sm:px-6">
+      <header className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-[0.28em] text-acento">
+              Batopalooza
+            </p>
+            <h1 className="titulo mt-1 text-[clamp(1.75rem,8vw,2.25rem)]">
+              Hola, <span className="degradado">{nombre}</span>
+            </h1>
+          </div>
+          <Link
+            href="/onboarding"
+            className="inline-flex h-11 shrink-0 items-center rounded-full border border-borde px-4 text-sm font-semibold text-texto-tenue transition-colors hover:border-borde-fuerte hover:text-texto"
+          >
+            Mi invitación
+          </Link>
         </div>
-        <Link
-          href="/onboarding"
-          className="shrink-0 pt-2 text-sm font-medium text-texto-tenue underline underline-offset-4 transition-colors hover:text-texto"
-        >
-          Mi invitación
-        </Link>
+        <Identidad correo={correo} />
       </header>
 
       <div
@@ -186,7 +192,7 @@ function Pestania({
       role="tab"
       aria-selected={activa}
       onClick={alPulsar}
-      className={`relative flex-1 rounded-full px-4 py-2.5 text-sm font-semibold transition-colors duration-200 ${
+      className={`relative h-11 flex-1 rounded-full px-4 text-sm font-semibold transition-colors duration-200 ${
         activa ? "text-[#0b0b10]" : "text-texto-tenue hover:text-texto"
       }`}
     >

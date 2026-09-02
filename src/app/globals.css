@@ -85,8 +85,33 @@ body {
   color: transparent;
 }
 
+/* Foco visible: solo con teclado, para no ensuciar el toque en el teléfono.
+   Sin esto no había ninguna señal de dónde estaba el foco. */
+:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+
+/* Nada de esperas fantasma al tocar un botón. */
+button,
+[role="tab"],
+a {
+  touch-action: manipulation;
+}
+
+/* Piso de 16px en los campos: por debajo, iOS hace zoom al enfocarlos y deja
+   la página desencuadrada. Las clases `text-*` de Tailwind mandan sobre esto. */
+input,
+select,
+textarea {
+  font-size: 1rem;
+}
+
 /* Campos de texto grandes del onboarding */
 .campo {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
   background: transparent;
   border: 0;

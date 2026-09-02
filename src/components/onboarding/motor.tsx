@@ -14,6 +14,7 @@ import { ETAPA_MAX, ETAPA_MIN } from "@/lib/tipos";
 
 type Props = {
   invitadoInicial: Invitado;
+  correo: string;
   nombreAcompananteInicial: string | null;
   cancionInicial: Cancion | null;
   totalCanciones: number;
@@ -39,6 +40,7 @@ const TRANSICION: Transition = {
 
 export function MotorOnboarding({
   invitadoInicial,
+  correo,
   nombreAcompananteInicial,
   cancionInicial,
   totalCanciones,
@@ -116,6 +118,7 @@ export function MotorOnboarding({
             {etapa === 6 && (
               <EtapaInvitacion
                 invitado={invitado}
+                correo={correo}
                 cancion={cancion}
                 evento={evento}
               />

@@ -33,6 +33,7 @@ export default async function Onboarding() {
   return (
     <MotorOnboarding
       invitadoInicial={sesion.invitado}
+      correo={sesion.email}
       nombreAcompananteInicial={nombreAcompanante}
       cancionInicial={cancion ?? null}
       totalCanciones={Number(total ?? 0)}

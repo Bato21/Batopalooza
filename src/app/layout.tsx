@@ -30,8 +30,12 @@ export const viewport: Viewport = {
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // Sin `maximumScale`: bloquear el zoom rompe la galería (nadie puede acercar
+  // una foto) y deja fuera a quien necesita agrandar el texto.
   viewportFit: "cover",
+  // Con el teclado abierto, el viewport se encoge en vez de taparlo todo: así
+  // el botón "Continuar" del onboarding no queda debajo del teclado.
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

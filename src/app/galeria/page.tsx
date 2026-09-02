@@ -35,6 +35,7 @@ export default async function Galeria() {
       userId={sesion.userId}
       guestId={sesion.invitado.id}
       nombre={nombreVisible(sesion.invitado)}
+      correo={sesion.email}
       fotosIniciales={fotos}
       fotografosIniciales={fotografos}
       playlist={playlist}

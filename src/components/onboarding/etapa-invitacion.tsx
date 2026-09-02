@@ -8,12 +8,14 @@ import { MarcoSlide } from "@/components/onboarding/marco-slide";
 import { FilaCancion } from "@/components/ui/fila-cancion";
 import { useReproductor } from "@/components/ui/use-reproductor";
 import { estilosBoton } from "@/components/ui/boton";
+import { Identidad } from "@/components/ui/identidad";
 import { restanteHasta, ventanaEvento, type Restante } from "@/lib/fechas";
 import { nombreVisible } from "@/lib/tipos";
 import type { Cancion, ConfigEvento, Invitado } from "@/lib/tipos";
 
 type Props = {
   invitado: Invitado;
+  correo: string;
   cancion: Cancion | null;
   evento: ConfigEvento;
 };
@@ -54,7 +56,7 @@ const SIN_MOVIMIENTO: Variants = {
   visible: { opacity: 1, transition: { duration: 0.2 } },
 };
 
-export function EtapaInvitacion({ invitado, cancion, evento }: Props) {
+export function EtapaInvitacion({ invitado, correo, cancion, evento }: Props) {
   const reducido = useReducedMotion();
   const reproductor = useReproductor();
 
@@ -230,6 +232,10 @@ export function EtapaInvitacion({ invitado, cancion, evento }: Props) {
       </motion.div>
 
       <CuentaRegresiva pulso={pulso} />
+
+      {/* Aquí es donde se pilla el correo equivocado: la tarjeta ya está a la
+          vista y todavía no hay fotos que rescatar de la cuenta duplicada. */}
+      <Identidad correo={correo} className="justify-center" />
     </MarcoSlide>
   );
 }

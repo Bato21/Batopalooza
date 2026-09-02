@@ -86,12 +86,21 @@ export function VisorFoto({ fotos, indice, alCerrar, alMover }: Props) {
               key={foto.id}
               src={foto.url}
               alt={`Foto subida por ${foto.subidaPor}`}
-              // Arrastrar de lado cambia de foto; es lo que se espera en el teléfono.
-              drag="x"
-              dragConstraints={{ left: 0, right: 0 }}
+              // De lado se cambia de foto y hacia abajo se cierra: los dos
+              // gestos que ya trae aprendidos cualquiera que use el teléfono.
+              drag
+              dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
               dragElastic={0.18}
+              dragDirectionLock
               onClick={(evento) => evento.stopPropagation()}
               onDragEnd={(_, info) => {
+                const horizontal = Math.abs(info.offset.x) > Math.abs(info.offset.y);
+
+                if (!horizontal) {
+                  if (info.offset.y > 110 || info.velocity.y > 700) alCerrar();
+                  return;
+                }
+
                 if (info.offset.x < -80 && indice! < fotos.length - 1) {
                   alMover(indice! + 1);
                 } else if (info.offset.x > 80 && indice! > 0) {
@@ -101,7 +110,9 @@ export function VisorFoto({ fotos, indice, alCerrar, alMover }: Props) {
               initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.22 }}
-              className="max-h-full max-w-full cursor-grab touch-pan-y rounded-xl object-contain active:cursor-grabbing"
+              // `touch-pinch-zoom` deja el arrastre de un dedo para nosotros y
+              // el pellizco para el navegador, que es como se acerca una foto.
+              className="max-h-full max-w-full cursor-grab touch-pinch-zoom rounded-xl object-contain active:cursor-grabbing"
             />
 
             <Flecha

@@ -16,7 +16,7 @@ export function BarraProgreso({ etapa, puedeVolver, alVolver }: Props) {
         type="button"
         onClick={alVolver}
         aria-label="Volver a la etapa anterior"
-        className={`grid size-10 shrink-0 place-items-center rounded-full border border-borde text-texto-tenue transition-all duration-200 hover:border-borde-fuerte hover:text-texto ${
+        className={`grid size-11 shrink-0 place-items-center rounded-full border border-borde text-texto-tenue transition-all duration-200 hover:border-borde-fuerte hover:text-texto ${
           puedeVolver ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
@@ -68,7 +68,7 @@ export function BarraProgreso({ etapa, puedeVolver, alVolver }: Props) {
         })}
       </div>
 
-      <span className="w-10 shrink-0 text-right text-sm font-semibold tabular-nums text-texto-tenue">
+      <span className="w-9 shrink-0 text-right text-sm font-semibold tabular-nums text-texto-tenue">
         {etapa}/{ETAPA_MAX}
       </span>
     </header>
