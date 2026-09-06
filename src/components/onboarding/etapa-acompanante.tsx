@@ -16,18 +16,31 @@ type Props = {
 
 type Modo = "sin_elegir" | "solo" | "acompanante";
 
+/**
+ * Etapa 4 · Quién te trae.
+ *
+ * Hay dos formas de estar en la fiesta: te invitó Bato, o vienes como el +1 de
+ * alguien a quien sí invitó (una pareja, un grupo de amigos). El segundo caso
+ * casi nunca conoce a Bato, así que el buscador no puede ser la única salida:
+ * la persona que lo trae puede no haberse registrado todavía.
+ */
+
 const RETARDO_BUSQUEDA = 300;
 
 export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props) {
   const yaEligioAcompanante =
     Boolean(invitado.acompanante_de_id) || Boolean(invitado.acompanante_de_texto);
 
+  const consultaInicial = (
+    nombreAcompanante ??
+    invitado.acompanante_de_texto ??
+    ""
+  ).trim();
+
   const [modo, setModo] = useState<Modo>(
     yaEligioAcompanante ? "acompanante" : "sin_elegir",
   );
-  const [consulta, setConsulta] = useState(
-    nombreAcompanante ?? invitado.acompanante_de_texto ?? "",
-  );
+  const [consulta, setConsulta] = useState(consultaInicial);
   const [resultados, setResultados] = useState<InvitadoMinimo[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [busco, setBusco] = useState(false);
@@ -128,7 +141,14 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
   return (
     <MarcoSlide
       volanta="Casi"
-      titulo="¿Vienes con alguien?"
+      titulo={
+        modo === "acompanante" ? "¿De quién eres el +1?" : "¿Quién te invitó?"
+      }
+      descripcion={
+        modo === "acompanante"
+          ? "Búscala por nombre o apodo. Si todavía no se ha registrado, escríbelo igual."
+          : "Si te trajo un amigo, no hace falta que conozcas a Bato."
+      }
       error={error}
       centrado={modo !== "acompanante"}
       pie={
@@ -169,9 +189,9 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
                 🕺
               </span>
               <span className="flex-1">
-                <span className="titulo block text-2xl">Vengo solo</span>
+                <span className="titulo block text-2xl">Me invitó Bato</span>
                 <span className="text-sm text-texto-tenue">
-                  Llego por mi cuenta
+                  Vengo por mi cuenta
                 </span>
               </span>
               {guardando === "solo" && (
@@ -192,9 +212,9 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
                 👯
               </span>
               <span className="flex-1">
-                <span className="titulo block text-2xl">Soy acompañante de…</span>
+                <span className="titulo block text-2xl">Soy el +1 de alguien</span>
                 <span className="text-sm text-texto-tenue">
-                  Vengo con alguien que ya está invitado
+                  Vengo con un invitado: su pareja, su grupo
                 </span>
               </span>
             </button>
@@ -214,11 +234,11 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
               autoComplete="off"
               enterKeyHint="search"
               maxLength={60}
-              placeholder="Nombre o apodo"
+              placeholder="Nombre o apodo de esa persona"
               value={consulta}
               onChange={(evento) => alEscribir(evento.target.value)}
               className="campo text-2xl"
-              aria-label="Busca a la persona con la que vienes"
+              aria-label="Busca a la persona que te trae"
             />
 
             <div className="min-h-[8rem]">
@@ -267,22 +287,34 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
                 </ul>
               )}
 
-              {sinResultados && (
-                <div className="rounded-2xl border border-dashed border-borde-fuerte p-4">
+              {/* El buscador solo ve a quien ya se registró, así que escribir
+                  el nombre a mano tiene que estar siempre a mano: la persona
+                  que te trae puede no haber entrado todavía, o llamarse igual
+                  que alguien de la lista. */}
+              {!buscando && busco && termino.length >= 2 && (
+                <div
+                  className={
+                    sinResultados
+                      ? "rounded-2xl border border-dashed border-borde-fuerte p-4"
+                      : "mt-3 border-t border-borde pt-3"
+                  }
+                >
                   <p className="text-sm text-texto-tenue">
-                    Nadie con ese nombre se ha registrado todavía. Puedes
-                    escribirlo igual.
+                    {sinResultados
+                      ? "Nadie con ese nombre se ha registrado todavía. Da lo mismo: escríbelo y seguimos."
+                      : "¿No es ninguno de esos?"}
                   </p>
                   <Boton
                     type="button"
                     variante="borde"
                     cargando={guardando === "texto"}
+                    disabled={Boolean(guardando)}
                     onClick={() =>
                       guardar({ tipo: "texto", texto: consulta }, "texto", null)
                     }
                     className="mt-3 h-12 w-full"
                   >
-                    Vengo con “{termino}”
+                    Soy el +1 de “{termino}”
                   </Boton>
                 </div>
               )}

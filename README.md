@@ -77,10 +77,13 @@ que leen los invitados y puede ser vago ("20 o 21 de noviembre"), mientras que
 `evento_fecha_iso` es la que mueve la cuenta regresiva y el calendario, y tiene
 que ser una sola.
 
+**La fecha ya está cerrada: viernes 20 de noviembre de 2026.** Lo único que
+sigue por confirmar es el lugar.
+
 | clave | valor actual |
 |---|---|
-| `evento_fecha_texto` | 20 o 21 de noviembre · por confirmar |
-| `evento_fecha_iso` | 2026-11-21 |
+| `evento_fecha_texto` | Viernes 20 de noviembre |
+| `evento_fecha_iso` | 2026-11-20 |
 | `evento_hora_inicio` / `evento_hora_fin` | 22:00 / 04:00 |
 | `evento_lugar_nombre` / `evento_direccion` | TBA / Por confirmar |
 | `evento_dress_code` | Sin dress code: ven como quieras |
@@ -234,6 +237,35 @@ Redirect URIs registrados en el dashboard de Spotify:
 https://batopalooza.vercel.app/api/spotify/callback
 http://127.0.0.1:3000/api/spotify/callback
 ```
+
+## Quién es quién (etapas 3 y 4)
+
+**De dónde nos conocemos (etapa 3).** Cuatro opciones y nada más: `colegio`,
+`scout`, `universidad` y `otro`. Solo `otro` abre un campo de texto libre, que
+se guarda en `como_nos_conocemos_otro`. La lista vive en tres sitios que tienen
+que decir lo mismo — el tipo `ComoNosConocemos` y `ETIQUETAS_CONOCEMOS` en
+`lib/tipos.ts`, `OPCIONES_VALIDAS` en `app/onboarding/acciones.ts` y el `check`
+de la columna en Postgres. Cambiar la lista sin tocar el `check` hace que la
+etapa falle al guardar.
+
+**Los +1 (etapa 4).** No todos los que vienen son amigos de Bato: varios llegan
+como pareja o como grupo de alguien invitado. Por eso la etapa pregunta quién
+te invitó, con dos salidas:
+
+- **Me invitó Bato** — `acompanante_de_id` y `acompanante_de_texto` quedan en
+  `null`.
+- **Soy el +1 de alguien** — busca a esa persona y se guarda el enlace real en
+  `acompanante_de_id` (con FK a `guests`, y un `check` que impide que alguien
+  sea su propio +1).
+
+La búsqueda solo ve a quien **ya se registró**, así que escribir el nombre a
+mano está siempre disponible, no solo cuando la búsqueda vuelve vacía: quien te
+trae puede entrar después que tú, o llamarse igual que otro invitado. Ese caso
+cae en `acompanante_de_texto` como texto suelto.
+
+Varias personas pueden ser el +1 de la misma — es exactamente el caso del amigo
+que llega con su grupo. La tarjeta de la etapa 6 muestra "+1 de Fulano" bajo el
+nombre, para que quien no conoce a Bato vea de quién cuelga su entrada.
 
 ## La invitación (etapa 6)
 

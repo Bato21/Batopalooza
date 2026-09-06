@@ -1,9 +1,7 @@
 export type ComoNosConocemos =
   | "colegio"
+  | "scout"
   | "universidad"
-  | "trabajo"
-  | "familia"
-  | "barrio"
   | "otro";
 
 export type Invitado = {
@@ -104,8 +102,8 @@ export type ConfigEvento = {
  */
 export const EVENTO_POR_DEFECTO: ConfigEvento = {
   titulo: "Bato cumple 24",
-  fechaIso: "2026-11-21",
-  fechaTexto: "20 o 21 de noviembre · por confirmar",
+  fechaIso: "2026-11-20",
+  fechaTexto: "Viernes 20 de noviembre",
   horaInicio: "22:00",
   horaFin: "04:00",
   lugarNombre: "TBA",
@@ -156,9 +154,7 @@ export const MAX_BYTES_FOTO = 5 * 1024 * 1024;
 
 export const ETIQUETAS_CONOCEMOS: Record<ComoNosConocemos, string> = {
   colegio: "Del colegio",
+  scout: "De los scouts",
   universidad: "De la universidad",
-  trabajo: "Del trabajo",
-  familia: "Somos familia",
-  barrio: "Del barrio",
-  otro: "Otra historia",
+  otro: "De otro lado",
 };

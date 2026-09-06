@@ -14,11 +14,9 @@ type Props = {
 
 const OPCIONES: { valor: ComoNosConocemos; etiqueta: string; emoji: string }[] = [
   { valor: "colegio", etiqueta: "Del colegio", emoji: "🎒" },
+  { valor: "scout", etiqueta: "Del scout", emoji: "⚜️" },
   { valor: "universidad", etiqueta: "De la U", emoji: "🎓" },
-  { valor: "trabajo", etiqueta: "Del trabajo", emoji: "💼" },
-  { valor: "familia", etiqueta: "Familia", emoji: "🫂" },
-  { valor: "barrio", etiqueta: "Del barrio", emoji: "🏙️" },
-  { valor: "otro", etiqueta: "Otra historia", emoji: "✨" },
+  { valor: "otro", etiqueta: "De otro lado", emoji: "✨" },
 ];
 
 export function EtapaConocemos({ invitado, avanzar }: Props) {
@@ -56,6 +54,7 @@ export function EtapaConocemos({ invitado, avanzar }: Props) {
     <MarcoSlide
       volanta="Contexto"
       titulo="¿De dónde nos conocemos?"
+      descripcion="¿Vienes como el +1 de alguien y no nos conocemos? Marca «De otro lado»."
       error={error}
       centrado={false}
       pie={
@@ -124,7 +123,7 @@ export function EtapaConocemos({ invitado, avanzar }: Props) {
               type="text"
               maxLength={80}
               enterKeyHint="done"
-              placeholder="Del gimnasio, de un viaje, de internet..."
+              placeholder="Del trabajo, del barrio, de un viaje..."
               value={otro}
               onChange={(evento) => {
                 setOtro(evento.target.value);

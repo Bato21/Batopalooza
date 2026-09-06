@@ -119,6 +119,7 @@ export function MotorOnboarding({
               <EtapaInvitacion
                 invitado={invitado}
                 correo={correo}
+                nombreAcompanante={nombreAcompanante}
                 cancion={cancion}
                 evento={evento}
               />

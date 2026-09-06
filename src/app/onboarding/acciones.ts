@@ -17,10 +17,8 @@ export type Resultado =
 
 const OPCIONES_VALIDAS: ComoNosConocemos[] = [
   "colegio",
+  "scout",
   "universidad",
-  "trabajo",
-  "familia",
-  "barrio",
   "otro",
 ];
 

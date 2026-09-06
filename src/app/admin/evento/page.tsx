@@ -8,7 +8,7 @@ import { CAMPOS_EVENTO } from "./campos";
 
 export const metadata = { title: "Evento · Admin" };
 
-/** "sábado, 21 de noviembre de 2026, 22:00" en la zona del evento. */
+/** "viernes, 20 de noviembre de 2026, 22:00" en la zona del evento. */
 function enPalabras(fecha: Date, zona: string): string {
   try {
     return new Intl.DateTimeFormat("es-CL", {

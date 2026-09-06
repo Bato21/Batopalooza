@@ -16,6 +16,8 @@ import type { Cancion, ConfigEvento, Invitado } from "@/lib/tipos";
 type Props = {
   invitado: Invitado;
   correo: string;
+  /** A quién acompaña, si vino como +1 de alguien. */
+  nombreAcompanante: string | null;
   cancion: Cancion | null;
   evento: ConfigEvento;
 };
@@ -56,7 +58,13 @@ const SIN_MOVIMIENTO: Variants = {
   visible: { opacity: 1, transition: { duration: 0.2 } },
 };
 
-export function EtapaInvitacion({ invitado, correo, cancion, evento }: Props) {
+export function EtapaInvitacion({
+  invitado,
+  correo,
+  nombreAcompanante,
+  cancion,
+  evento,
+}: Props) {
   const reducido = useReducedMotion();
   const reproductor = useReproductor();
 
@@ -92,6 +100,10 @@ export function EtapaInvitacion({ invitado, correo, cancion, evento }: Props) {
 
   const nombre = nombreVisible(invitado);
   const codigo = invitado.id.replace(/-/g, "").slice(0, 4).toUpperCase();
+
+  // El +1 aparece en el ticket para que quien no conoce a Bato vea, ahí mismo,
+  // que su entrada está colgada de la persona correcta.
+  const traidoPor = nombreAcompanante ?? invitado.acompanante_de_texto;
   const variantes = reducido ? SIN_MOVIMIENTO : TARJETA;
   const linea = reducido ? SIN_MOVIMIENTO : LINEA;
 
@@ -180,6 +192,11 @@ export function EtapaInvitacion({ invitado, correo, cancion, evento }: Props) {
           <p className="titulo degradado mt-1 text-[clamp(1.75rem,8vw,2.5rem)]">
             {nombre}
           </p>
+          {traidoPor && (
+            <p className="mt-1 text-sm font-semibold text-texto-tenue">
+              +1 de {traidoPor}
+            </p>
+          )}
         </motion.div>
 
         <motion.dl
