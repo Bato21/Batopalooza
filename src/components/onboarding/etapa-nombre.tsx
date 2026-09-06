@@ -3,35 +3,30 @@
 import { useState, type FormEvent } from "react";
 import { guardarNombre } from "@/app/onboarding/acciones";
 import { MarcoSlide } from "@/components/onboarding/marco-slide";
+import type { Avanzar } from "@/components/onboarding/motor";
 import { Boton } from "@/components/ui/boton";
 import type { Invitado } from "@/lib/tipos";
 
 type Props = {
   invitado: Invitado;
-  avanzar: (invitado: Invitado) => void;
+  avanzar: Avanzar;
 };
 
 export function EtapaNombre({ invitado, avanzar }: Props) {
   const [valor, setValor] = useState(invitado.nombre ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState(false);
 
-  async function enviar(evento: FormEvent) {
+  function enviar(evento: FormEvent) {
     evento.preventDefault();
-    if (guardando) return;
 
-    setGuardando(true);
-    setError(null);
-
-    const resultado = await guardarNombre(valor);
-
-    if (!resultado.ok) {
-      setError(resultado.error);
-      setGuardando(false);
+    const nombre = valor.trim().replace(/\s+/g, " ");
+    if (nombre.length < 2) {
+      setError("Escribe tu nombre, aunque sea corto.");
       return;
     }
 
-    avanzar(resultado.invitado);
+    // Se avanza ya y se guarda por detrás. El motor deshace esto si falla.
+    avanzar({ ...invitado, nombre }, { guardado: guardarNombre(valor) });
   }
 
   return (
@@ -45,7 +40,6 @@ export function EtapaNombre({ invitado, avanzar }: Props) {
           <Boton
             type="submit"
             variante="acento"
-            cargando={guardando}
             disabled={valor.trim().length < 2}
             className="w-full"
           >

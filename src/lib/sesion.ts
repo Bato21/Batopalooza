@@ -1,6 +1,7 @@
 import "server-only";
 
 import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { identidadDesdeJwt } from "@/lib/jwt";
 import type { Invitado } from "@/lib/tipos";
 
 export type SesionInvitado = {
@@ -17,29 +18,31 @@ export type SesionInvitado = {
 export async function obtenerSesionInvitado(): Promise<SesionInvitado | null> {
   const supabase = await crearClienteServidor();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const identidad = await identidadDesdeJwt(supabase);
 
-  if (!user) return null;
+  if (!identidad) return null;
 
   const { data: existente } = await supabase
     .from("guests")
     .select("*")
-    .eq("user_id", user.id)
+    .eq("user_id", identidad.userId)
     .maybeSingle<Invitado>();
 
   if (existente) {
-    return { userId: user.id, email: user.email ?? existente.email, invitado: existente };
+    return {
+      userId: identidad.userId,
+      email: identidad.email || existente.email,
+      invitado: existente,
+    };
   }
 
   const { data: creado, error } = await supabase
     .from("guests")
-    .insert({ user_id: user.id, email: user.email ?? "" })
+    .insert({ user_id: identidad.userId, email: identidad.email })
     .select("*")
     .single<Invitado>();
 
   if (error || !creado) return null;
 
-  return { userId: user.id, email: user.email ?? "", invitado: creado };
+  return { userId: identidad.userId, email: identidad.email, invitado: creado };
 }

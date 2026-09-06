@@ -9,8 +9,30 @@ import { EtapaConocemos } from "@/components/onboarding/etapa-conocemos";
 import { EtapaAcompanante } from "@/components/onboarding/etapa-acompanante";
 import { EtapaCancion } from "@/components/onboarding/etapa-cancion";
 import { EtapaInvitacion } from "@/components/onboarding/etapa-invitacion";
+import type { Resultado } from "@/app/onboarding/acciones";
 import type { Cancion, ConfigEvento, Invitado } from "@/lib/tipos";
 import { ETAPA_MAX, ETAPA_MIN } from "@/lib/tipos";
+
+/**
+ * Cómo avanza una etapa.
+ *
+ * `guardado` es la promesa del guardado ya lanzado, sin esperar. Si viene, la
+ * diapositiva se mueve al instante y el guardado corre por detrás: en un
+ * teléfono con mala señal la diferencia entre tocar y ver la etapa siguiente
+ * deja de depender de la red. Si el guardado falla se vuelve a la etapa,
+ * con lo escrito intacto y el error a la vista.
+ *
+ * La etapa de la canción no lo usa a propósito: ahí el servidor puede
+ * rechazar la pista porque otro se adelantó, y no se puede decir "listo"
+ * antes de saberlo.
+ */
+export type Avanzar = (
+  invitado: Invitado,
+  opciones?: {
+    guardado?: Promise<Resultado>;
+    nombreAcompanante?: string | null;
+  },
+) => void;
 
 type Props = {
   invitadoInicial: Invitado;
@@ -55,16 +77,48 @@ export function MotorOnboarding({
     Math.min(ETAPA_MAX, Math.max(ETAPA_MIN, invitadoInicial.etapa_actual)),
   );
   const [direccion, setDireccion] = useState(1);
+  const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
 
-  function avanzar(actualizado: Invitado, nombreAcomp?: string | null) {
+  const avanzar: Avanzar = (actualizado, opciones) => {
+    const desde = etapa;
+
     setInvitado(actualizado);
-    if (nombreAcomp !== undefined) setNombreAcompanante(nombreAcomp);
+    if (opciones?.nombreAcompanante !== undefined) {
+      setNombreAcompanante(opciones.nombreAcompanante);
+    }
+    setErrorGuardado(null);
     setDireccion(1);
     setEtapa((actual) => Math.min(ETAPA_MAX, actual + 1));
+
+    if (!opciones?.guardado) return;
+
+    void opciones.guardado.then(
+      (resultado) => {
+        if (resultado.ok) {
+          // La fila de verdad manda: trae `etapa_actual` y lo que normalizó
+          // el servidor (espacios, mayúsculas) sobre lo que supusimos aquí.
+          setInvitado(resultado.invitado);
+          return;
+        }
+        volverPorError(desde, resultado.error);
+      },
+      () => volverPorError(desde, "Se cayó la conexión. Inténtalo de nuevo."),
+    );
+  };
+
+  /**
+   * Deshace el avance optimista. No toca `invitado`: lo que el invitado
+   * escribió sigue ahí y la etapa se vuelve a montar con el campo lleno.
+   */
+  function volverPorError(desde: number, mensaje: string) {
+    setErrorGuardado(mensaje);
+    setDireccion(-1);
+    setEtapa(desde);
   }
 
   function retroceder() {
     setDireccion(-1);
+    setErrorGuardado(null);
     setEtapa((actual) => Math.max(ETAPA_MIN, actual - 1));
   }
 
@@ -77,6 +131,18 @@ export function MotorOnboarding({
         puedeVolver={etapa > ETAPA_MIN}
         alVolver={retroceder}
       />
+
+      {/* El error del guardado de fondo se muestra aquí y no dentro de la
+          etapa: cuando aparece, la etapa ya se remontó y su estado local se
+          perdió. */}
+      {errorGuardado && (
+        <p
+          role="alert"
+          className="revelar shrink-0 px-6 pb-2 text-sm font-medium text-error"
+        >
+          {errorGuardado}
+        </p>
+      )}
 
       <div className="relative flex-1 overflow-hidden">
         <AnimatePresence initial={false} custom={direccion}>

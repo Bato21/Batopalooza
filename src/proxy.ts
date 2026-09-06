@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { identidadDesdeJwt } from "@/lib/jwt";
 
 const RUTAS_PRIVADAS = ["/onboarding", "/galeria"];
 
@@ -31,17 +32,16 @@ export default async function proxy(request: NextRequest) {
     },
   );
 
-  // Importante: no meter lógica entre createServerClient y getUser().
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Importante: no meter lógica entre createServerClient y la lectura del
+  // token, que es la que refresca la sesión.
+  const identidad = await identidadDesdeJwt(supabase);
 
   const ruta = request.nextUrl.pathname;
   const esPrivada = RUTAS_PRIVADAS.some(
     (base) => ruta === base || ruta.startsWith(`${base}/`),
   );
 
-  if (!user && esPrivada) {
+  if (!identidad && esPrivada) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.searchParams.set("proximo", ruta);

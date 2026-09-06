@@ -2,6 +2,7 @@ import { obtenerEvento } from "@/lib/evento";
 import { ventanaEvento } from "@/lib/fechas";
 import { construirIcs } from "@/lib/ics";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { identidadDesdeJwt } from "@/lib/jwt";
 
 /**
  * Archivo `.ics` para que el invitado se guarde la fiesta en su calendario.
@@ -11,11 +12,7 @@ import { crearClienteServidor } from "@/lib/supabase/servidor";
 export async function GET() {
   // Fiesta privada: el lugar no se le reparte a cualquiera que pase por la URL.
   const supabase = await crearClienteServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  if (!(await identidadDesdeJwt(supabase))) {
     return new Response("Hay que iniciar sesión.", { status: 401 });
   }
 

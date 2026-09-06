@@ -267,6 +267,39 @@ Varias personas pueden ser el +1 de la misma — es exactamente el caso del amig
 que llega con su grupo. La tarjeta de la etapa 6 muestra "+1 de Fulano" bajo el
 nombre, para que quien no conoce a Bato vea de quién cuelga su entrada.
 
+## Por qué la app se siente rápida
+
+Tres decisiones, todas por el mismo motivo: entre tocar algo y ver la pantalla
+siguiente no debería haber una ida y vuelta a la red, y menos desde un teléfono
+en una fiesta.
+
+**Las funciones corren en São Paulo.** `vercel.json` fija `regions: ["gru1"]`.
+Sin eso, Vercel las pone en `iad1` (Washington) y cada consulta a Supabase
+—que está en `sa-east-1`, São Paulo— cruza el continente y vuelve. Se veía en
+la cabecera `x-vercel-id: gru1::iad1`: el request entraba por São Paulo y se
+ejecutaba en Washington. Si algún día se mueve la base de región, este archivo
+se mueve con ella.
+
+**La identidad se lee del token, no del servidor de Auth.** `lib/jwt.ts` usa
+`getClaims()` y no `getUser()`. El proyecto firma los JWT con claves
+asimétricas (ES256), así que la firma se verifica localmente con WebCrypto:
+medido desde Chile, 82 ms contra 0,5 ms. Pasa dos veces por etapa —el proxy
+corre en cada request, y la server action otra vez— y también en cada tecla del
+buscador de canciones. Sigue siendo seguro: se valida la firma y un token
+manipulado se rechaza; no se confía en la cookie.
+
+**Guardar una etapa es una sola consulta.** La función `guardar_etapa(jsonb,
+int)` hace el `greatest(etapa_actual, ...)` dentro de Postgres, en vez de leer
+la etapa actual y después escribir. Los cambios van en `jsonb` porque cada
+etapa toca columnas distintas, y distingue "la clave no viene" de "la clave
+viene en null" — que es como se borra un apodo o un acompañante.
+
+Encima de eso, las etapas 1 a 4 **avanzan antes de guardar**: la diapositiva se
+mueve al instante y el guardado corre por detrás. Si falla, el motor vuelve a
+la etapa con lo escrito intacto y el error a la vista. La etapa de la canción
+no lo hace a propósito: ahí el servidor puede rechazar la pista porque otra
+persona se adelantó, y no se puede decir "listo" antes de saberlo.
+
 ## La invitación (etapa 6)
 
 Al terminar la etapa de la canción, el invitado llega a su tarjeta: un ticket
@@ -397,6 +430,7 @@ src/
       lista-playlist.tsx  la playlist con quién pidió cada una
   lib/
     supabase/             clientes navegador / servidor / admin
+    jwt.ts                identidad desde el token, sin ir al servidor
     sesion.ts             sesión + fila de guests
     evento.ts             datos del evento desde config
     fechas.ts             config (texto) → instante absoluto

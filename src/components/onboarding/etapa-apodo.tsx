@@ -3,40 +3,32 @@
 import { useState, type FormEvent } from "react";
 import { guardarApodo } from "@/app/onboarding/acciones";
 import { MarcoSlide } from "@/components/onboarding/marco-slide";
+import type { Avanzar } from "@/components/onboarding/motor";
 import { Boton } from "@/components/ui/boton";
 import type { Invitado } from "@/lib/tipos";
 
 type Props = {
   invitado: Invitado;
-  avanzar: (invitado: Invitado) => void;
+  avanzar: Avanzar;
 };
 
 export function EtapaApodo({ invitado, avanzar }: Props) {
   const [valor, setValor] = useState(invitado.apodo ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<"no" | "apodo" | "saltar">("no");
 
-  async function guardar(apodo: string | null, cual: "apodo" | "saltar") {
-    if (guardando !== "no") return;
-
-    setGuardando(cual);
-    setError(null);
-
-    const resultado = await guardarApodo(apodo);
-
-    if (!resultado.ok) {
-      setError(resultado.error);
-      setGuardando("no");
+  function guardar(apodo: string | null) {
+    if (apodo && apodo.length > 40) {
+      setError("Ese apodo es demasiado largo.");
       return;
     }
 
-    avanzar(resultado.invitado);
+    avanzar({ ...invitado, apodo }, { guardado: guardarApodo(apodo) });
   }
 
   function enviar(evento: FormEvent) {
     evento.preventDefault();
-    const limpio = valor.trim();
-    guardar(limpio.length > 0 ? limpio : null, "apodo");
+    const limpio = valor.trim().replace(/\s+/g, " ");
+    guardar(limpio.length > 0 ? limpio : null);
   }
 
   return (
@@ -51,8 +43,7 @@ export function EtapaApodo({ invitado, avanzar }: Props) {
             <Boton
               type="submit"
               variante="acento"
-              cargando={guardando === "apodo"}
-              disabled={guardando === "saltar" || valor.trim().length === 0}
+              disabled={valor.trim().length === 0}
               className="w-full"
             >
               Ese es mi apodo
@@ -60,9 +51,7 @@ export function EtapaApodo({ invitado, avanzar }: Props) {
             <Boton
               type="button"
               variante="fantasma"
-              cargando={guardando === "saltar"}
-              disabled={guardando === "apodo"}
-              onClick={() => guardar(null, "saltar")}
+              onClick={() => guardar(null)}
               className="w-full"
             >
               Saltar, usa mi nombre

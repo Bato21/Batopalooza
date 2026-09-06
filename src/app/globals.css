@@ -134,6 +134,22 @@ textarea {
   border-bottom-color: var(--acento);
 }
 
+/* Aparición del campo extra que abre "De otro lado".
+   Es CSS y no Motion a propósito: una animación CSS falla abierta — si no
+   llega a correr, el elemento se queda en su estado normal, visible. Con el
+   `initial` de Motion se quedaba en `height: 0` dentro de un `overflow-hidden`
+   y el campo era invisible e inalcanzable. */
+@keyframes revelar {
+  from {
+    opacity: 0;
+    transform: translateY(-0.4rem);
+  }
+}
+
+.revelar {
+  animation: revelar 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Ocultar scrollbar en carruseles horizontales */
 .sin-scrollbar {
   scrollbar-width: none;

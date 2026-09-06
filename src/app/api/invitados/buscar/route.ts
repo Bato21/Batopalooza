@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { identidadDesdeJwt } from "@/lib/jwt";
 
 /**
  * Autocompletado de "vengo con...".
@@ -13,17 +14,15 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await crearClienteServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const identidad = await identidadDesdeJwt(supabase);
 
-  if (!user) {
+  if (!identidad) {
     return NextResponse.json({ error: "Sin sesión" }, { status: 401 });
   }
 
   // 40 búsquedas por minuto por invitado
   const { data: permitido } = await supabase.rpc("chequear_rate_limit", {
-    p_clave: `buscar_invitados:${user.id}`,
+    p_clave: `buscar_invitados:${identidad.userId}`,
     p_limite: 40,
     p_ventana_seg: 60,
   });

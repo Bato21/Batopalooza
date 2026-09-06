@@ -8,6 +8,7 @@ import {
   quitarPistaDePlaylist,
 } from "@/lib/spotify/servidor";
 import { procesarPendientes } from "@/lib/spotify/cola";
+import { identidadDesdeJwt } from "@/lib/jwt";
 import type { Cancion, ComoNosConocemos, Invitado } from "@/lib/tipos";
 import { ETAPA_MAX, ETAPA_MIN, nombreVisible } from "@/lib/tipos";
 
@@ -33,6 +34,10 @@ function limpiar(texto: string): string {
  * Escribe los cambios en la fila del invitado y deja `etapa_actual` en la
  * etapa más lejana que ha alcanzado (nunca retrocede, así al volver
  * después de cerrar el navegador aterriza donde quedó).
+ *
+ * Es una sola llamada a la base: la función `guardar_etapa` hace el
+ * `greatest(etapa_actual, ...)` por dentro, en vez de leerla primero desde
+ * aquí. Ahí se iba una ida y vuelta entera por cada etapa.
  */
 async function actualizarInvitado(
   cambios: Partial<Invitado>,
@@ -40,31 +45,25 @@ async function actualizarInvitado(
 ): Promise<Resultado> {
   const supabase = await crearClienteServidor();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { ok: false, error: SIN_SESION };
-
-  const { data: actual } = await supabase
-    .from("guests")
-    .select("etapa_actual")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  const etapa = Math.min(
-    ETAPA_MAX,
-    Math.max(actual?.etapa_actual ?? ETAPA_MIN, etapaSiguiente),
-  );
+  if (!(await identidadDesdeJwt(supabase))) {
+    return { ok: false, error: SIN_SESION };
+  }
 
   const { data, error } = await supabase
-    .from("guests")
-    .update({ ...cambios, etapa_actual: etapa })
-    .eq("user_id", user.id)
-    .select("*")
+    .rpc("guardar_etapa", {
+      p_cambios: cambios,
+      p_etapa: Math.min(ETAPA_MAX, Math.max(ETAPA_MIN, etapaSiguiente)),
+    })
     .single<Invitado>();
 
-  if (error || !data) return { ok: false, error: SIN_GUARDAR };
+  if (error || !data) {
+    // El check `acompanante_no_circular` de la base es quien impide venir
+    // contigo mismo, así que no hace falta ir a leer el propio id antes.
+    if (error?.code === "23514" && "acompanante_de_id" in cambios) {
+      return { ok: false, error: "No puedes venir contigo mismo." };
+    }
+    return { ok: false, error: SIN_GUARDAR };
+  }
 
   return { ok: true, invitado: data };
 }
@@ -138,23 +137,6 @@ export async function guardarAcompanante(
   }
 
   if (eleccion.tipo === "invitado") {
-    const supabase = await crearClienteServidor();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) return { ok: false, error: SIN_SESION };
-
-    const { data: propio } = await supabase
-      .from("guests")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (propio?.id === eleccion.invitadoId) {
-      return { ok: false, error: "No puedes venir contigo mismo." };
-    }
-
     return actualizarInvitado(
       { acompanante_de_id: eleccion.invitadoId, acompanante_de_texto: null },
       5,
@@ -214,16 +196,13 @@ export type ResultadoCancion =
 export async function guardarCancion(trackId: string): Promise<ResultadoCancion> {
   const supabase = await crearClienteServidor();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { ok: false, error: SIN_SESION };
+  const identidad = await identidadDesdeJwt(supabase);
+  if (!identidad) return { ok: false, error: SIN_SESION };
 
   const { data: invitado } = await supabase
     .from("guests")
     .select("id")
-    .eq("user_id", user.id)
+    .eq("user_id", identidad.userId)
     .maybeSingle();
 
   if (!invitado) return { ok: false, error: SIN_SESION };

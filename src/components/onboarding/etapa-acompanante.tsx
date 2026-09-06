@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { guardarAcompanante } from "@/app/onboarding/acciones";
 import { MarcoSlide } from "@/components/onboarding/marco-slide";
+import type { Avanzar } from "@/components/onboarding/motor";
 import { Boton } from "@/components/ui/boton";
 import type { Invitado, InvitadoMinimo } from "@/lib/tipos";
 import { nombreVisible } from "@/lib/tipos";
@@ -11,7 +12,7 @@ import { nombreVisible } from "@/lib/tipos";
 type Props = {
   invitado: Invitado;
   nombreAcompanante: string | null;
-  avanzar: (invitado: Invitado, nombreAcompanante?: string | null) => void;
+  avanzar: Avanzar;
 };
 
 type Modo = "sin_elegir" | "solo" | "acompanante";
@@ -45,7 +46,6 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
   const [buscando, setBuscando] = useState(false);
   const [busco, setBusco] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const temporizadorRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -113,25 +113,29 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
     }, RETARDO_BUSQUEDA);
   }
 
-  async function guardar(
+  function guardar(
     eleccion: Parameters<typeof guardarAcompanante>[0],
-    marca: string,
     nombreElegido: string | null,
   ) {
-    if (guardando) return;
-
-    setGuardando(marca);
-    setError(null);
-
-    const resultado = await guardarAcompanante(eleccion);
-
-    if (!resultado.ok) {
-      setError(resultado.error);
-      setGuardando(null);
+    if (eleccion.tipo === "texto" && eleccion.texto.trim().length < 2) {
+      setError("Escribe el nombre de la persona.");
       return;
     }
 
-    avanzar(resultado.invitado, nombreElegido);
+    const optimista: Invitado = {
+      ...invitado,
+      acompanante_de_id:
+        eleccion.tipo === "invitado" ? eleccion.invitadoId : null,
+      acompanante_de_texto:
+        eleccion.tipo === "texto"
+          ? eleccion.texto.trim().replace(/\s+/g, " ")
+          : null,
+    };
+
+    avanzar(optimista, {
+      guardado: guardarAcompanante(eleccion),
+      nombreAcompanante: nombreElegido,
+    });
   }
 
   const termino = consulta.trim();
@@ -181,9 +185,8 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
           >
             <button
               type="button"
-              onClick={() => guardar({ tipo: "solo" }, "solo", null)}
-              disabled={Boolean(guardando)}
-              className="flex items-center gap-4 rounded-3xl border-2 border-borde bg-superficie/60 p-5 text-left transition-all duration-200 hover:border-borde-fuerte active:scale-[0.98] disabled:opacity-60"
+              onClick={() => guardar({ tipo: "solo" }, null)}
+              className="flex items-center gap-4 rounded-3xl border-2 border-borde bg-superficie/60 p-5 text-left transition-all duration-200 hover:border-borde-fuerte active:scale-[0.98]"
             >
               <span className="text-4xl" aria-hidden="true">
                 🕺
@@ -194,19 +197,12 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
                   Vengo por mi cuenta
                 </span>
               </span>
-              {guardando === "solo" && (
-                <span
-                  aria-hidden="true"
-                  className="size-5 animate-spin rounded-full border-2 border-acento border-t-transparent"
-                />
-              )}
             </button>
 
             <button
               type="button"
               onClick={() => setModo("acompanante")}
-              disabled={Boolean(guardando)}
-              className="flex items-center gap-4 rounded-3xl border-2 border-borde bg-superficie/60 p-5 text-left transition-all duration-200 hover:border-borde-fuerte active:scale-[0.98] disabled:opacity-60"
+              className="flex items-center gap-4 rounded-3xl border-2 border-borde bg-superficie/60 p-5 text-left transition-all duration-200 hover:border-borde-fuerte active:scale-[0.98]"
             >
               <span className="text-4xl" aria-hidden="true">
                 👯
@@ -255,12 +251,10 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
                         onClick={() =>
                           guardar(
                             { tipo: "invitado", invitadoId: persona.id },
-                            persona.id,
                             nombreVisible(persona),
                           )
                         }
-                        disabled={Boolean(guardando)}
-                        className="flex w-full items-center gap-3 rounded-2xl border border-borde bg-superficie/60 px-4 py-3 text-left transition-all duration-150 hover:border-acento active:scale-[0.98] disabled:opacity-60"
+                        className="flex w-full items-center gap-3 rounded-2xl border border-borde bg-superficie/60 px-4 py-3 text-left transition-all duration-150 hover:border-acento active:scale-[0.98]"
                       >
                         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primario/20 text-lg font-bold text-primario-suave">
                           {nombreVisible(persona).charAt(0).toUpperCase()}
@@ -275,12 +269,6 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
                             </span>
                           )}
                         </span>
-                        {guardando === persona.id && (
-                          <span
-                            aria-hidden="true"
-                            className="size-4 animate-spin rounded-full border-2 border-acento border-t-transparent"
-                          />
-                        )}
                       </button>
                     </li>
                   ))}
@@ -307,10 +295,8 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
                   <Boton
                     type="button"
                     variante="borde"
-                    cargando={guardando === "texto"}
-                    disabled={Boolean(guardando)}
                     onClick={() =>
-                      guardar({ tipo: "texto", texto: consulta }, "texto", null)
+                      guardar({ tipo: "texto", texto: consulta }, null)
                     }
                     className="mt-3 h-12 w-full"
                   >

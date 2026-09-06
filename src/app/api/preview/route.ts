@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { identidadDesdeJwt } from "@/lib/jwt";
 
 /**
  * Spotify dejó de entregar `preview_url` a las apps nuevas, así que cuando
@@ -23,11 +24,9 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await crearClienteServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const identidad = await identidadDesdeJwt(supabase);
 
-  if (!user) {
+  if (!identidad) {
     return NextResponse.json({ error: "Sin sesión" }, { status: 401 });
   }
 
@@ -39,7 +38,7 @@ export async function GET(request: NextRequest) {
   }
 
   const { data: permitido } = await supabase.rpc("chequear_rate_limit", {
-    p_clave: `preview:${user.id}`,
+    p_clave: `preview:${identidad.userId}`,
     p_limite: 40,
     p_ventana_seg: 60,
   });

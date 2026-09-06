@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { buscarCanciones } from "@/lib/spotify/servidor";
+import { identidadDesdeJwt } from "@/lib/jwt";
 
 /** Buscador de canciones. Client Credentials del lado del servidor. */
 export async function GET(request: NextRequest) {
@@ -11,17 +12,15 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await crearClienteServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const identidad = await identidadDesdeJwt(supabase);
 
-  if (!user) {
+  if (!identidad) {
     return NextResponse.json({ error: "Sin sesión" }, { status: 401 });
   }
 
   // 30 búsquedas por minuto por invitado
   const { data: permitido } = await supabase.rpc("chequear_rate_limit", {
-    p_clave: `buscar_spotify:${user.id}`,
+    p_clave: `buscar_spotify:${identidad.userId}`,
     p_limite: 30,
     p_ventana_seg: 60,
   });
