@@ -344,8 +344,27 @@ Llegar a esta etapa es lo que marca al invitado como `completado`, y eso es lo
 que le abre la galería. Se marca solo al mostrarse la tarjeta; si falla, se
 reintenta la próxima vez que la abra.
 
-Desde aquí todavía se puede volver atrás con la flecha, que es la única forma de
-cambiar la canción una vez terminado el onboarding.
+**Es la única etapa sin barra de progreso.** Un "6/6" lleno no informa nada
+cuando el onboarding ya terminó, y la flecha de volver era una salida genérica
+para algo muy concreto: cambiar la canción. En su lugar, arriba van las dos
+salidas de verdad — "La playlist" (abre Spotify, con la flechita de enlace
+externo) y "La galería" — como dos botones del mismo peso que se reparten el
+ancho, y abajo queda un solo botón principal, el del calendario. La edición de
+la canción es ahora un "Cambiarla" pegado a la canción misma, que devuelve a la
+etapa 5; desde ahí se vuelve con "Continuar", que no reescribe nada.
+
+Esta pantalla es también la de vuelta, no solo la de llegada: el "Mi invitación"
+de la galería apunta aquí, así que la navegación de arriba se usa más de lo que
+parece.
+
+La barra no se desmonta de golpe sino que se colapsa: cuando `etapa` pasa a 6 la
+etapa 5 todavía se está yendo, y quitarla en seco le haría pegar un salto hacia
+arriba a mitad de la transición.
+
+Quedan sin puerta directa el nombre, el apodo y el +1: se siguen pudiendo editar
+entrando a la canción y volviendo con la flecha desde la etapa 5, pero ya no se
+anuncian aquí. Fue a propósito — de todo eso, lo único que la gente cambia de
+verdad dos meses antes es la canción.
 
 ## La galería (etapa 5)
 

@@ -10,6 +10,12 @@ type Props = {
   error?: string | null;
   children?: ReactNode;
   pie?: ReactNode;
+  /**
+   * Fila fija arriba del todo, hermana del `pie`. Solo la usa la etapa 6, que
+   * es la única sin barra de progreso: ahí va su navegación, y con ella el
+   * `safe-area-inset-top` que normalmente pone la barra.
+   */
+  encabezado?: ReactNode;
   /** Centra el contenido verticalmente (por defecto sí). */
   centrado?: boolean;
 };
@@ -25,10 +31,13 @@ export function MarcoSlide({
   error,
   children,
   pie,
+  encabezado,
   centrado = true,
 }: Props) {
   return (
     <div className="flex h-full flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
+      {encabezado && <div className="shrink-0">{encabezado}</div>}
+
       <div
         className={`sin-scrollbar flex flex-1 flex-col gap-7 overflow-y-auto py-4 ${
           centrado ? "justify-center" : "justify-start pt-8"

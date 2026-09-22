@@ -20,7 +20,13 @@ type Props = {
   nombreAcompanante: string | null;
   cancion: Cancion | null;
   evento: ConfigEvento;
+  /** Devuelve a la etapa 5. Es la única edición que queda a mano desde aquí. */
+  alCambiarCancion: () => void;
 };
+
+/** Las dos salidas de arriba: mismo peso, mismo tamaño, se reparten el ancho. */
+const ENLACE_NAV =
+  "inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-borde bg-superficie/60 px-4 text-sm font-semibold text-texto transition-colors hover:border-borde-fuerte hover:bg-superficie";
 
 type Pulso =
   | { fase: "falta"; restante: Restante }
@@ -64,6 +70,7 @@ export function EtapaInvitacion({
   nombreAcompanante,
   cancion,
   evento,
+  alCambiarCancion,
 }: Props) {
   const reducido = useReducedMotion();
   const reproductor = useReproductor();
@@ -113,48 +120,62 @@ export function EtapaInvitacion({
       titulo="Estás dentro"
       descripcion="Esta es tu entrada. No hay que mostrarla en la puerta, solo llegar."
       centrado={false}
-      pie={
-        <div className="flex flex-col gap-3">
-          <a
-            href="/api/calendario"
-            download="batopalooza.ics"
-            className={estilosBoton("acento", "w-full")}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="size-5"
-              aria-hidden="true"
+      encabezado={
+        <nav
+          aria-label="Secciones de la fiesta"
+          className="flex items-center gap-2 pb-4 pt-[calc(env(safe-area-inset-top)+1.25rem)]"
+        >
+          {evento.playlistUrl && (
+            <a
+              href={evento.playlistUrl}
+              target="_blank"
+              rel="noreferrer"
+              className={ENLACE_NAV}
             >
-              <rect x="3" y="5" width="18" height="16" rx="2" />
-              <path d="M8 3v4M16 3v4M3 11h18M12 15v3M10.5 16.5h3" />
-            </svg>
-            Agregar al calendario
-          </a>
-
-          <div className="flex items-center justify-center gap-5 text-sm font-medium text-texto-tenue">
-            {evento.playlistUrl && (
-              <a
-                href={evento.playlistUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="underline underline-offset-4 transition-colors hover:text-texto"
+              <IconoPlaylist />
+              La playlist
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-3.5 text-texto-tenue"
+                role="img"
+                aria-label="(se abre en Spotify)"
               >
-                La playlist
-              </a>
-            )}
-            <Link
-              href="/galeria"
-              className="underline underline-offset-4 transition-colors hover:text-texto"
-            >
-              Ir a la galería
-            </Link>
-          </div>
-        </div>
+                <path d="M7 17L17 7M9 7h8v8" />
+              </svg>
+            </a>
+          )}
+          <Link href="/galeria" className={ENLACE_NAV}>
+            <IconoGaleria />
+            La galería
+          </Link>
+        </nav>
+      }
+      pie={
+        <a
+          href="/api/calendario"
+          download="batopalooza.ics"
+          className={estilosBoton("acento", "w-full")}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-5"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M8 3v4M16 3v4M3 11h18M12 15v3M10.5 16.5h3" />
+          </svg>
+          Agregar al calendario
+        </a>
       }
     >
       <motion.div
@@ -218,11 +239,23 @@ export function EtapaInvitacion({
           </div>
         </motion.dl>
 
-        {cancion && (
+        {/* Cambiar la canción era lo único que se hacía volviendo con la
+            flecha. Ahora el control dice lo que hace y está pegado a la
+            canción, en vez de ser una flecha genérica arriba. */}
+        {cancion ? (
           <motion.div variants={linea} className="mt-5">
-            <p className="mb-2 text-[0.65rem] font-bold uppercase tracking-[0.2em] text-texto-tenue">
-              La que pediste
-            </p>
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-texto-tenue">
+                La que pediste
+              </p>
+              <button
+                type="button"
+                onClick={alCambiarCancion}
+                className="shrink-0 text-sm font-medium text-texto-tenue underline underline-offset-4 transition-colors hover:text-texto"
+              >
+                Cambiarla
+              </button>
+            </div>
             <FilaCancion
               pista={{
                 id: cancion.spotify_track_id,
@@ -245,6 +278,18 @@ export function EtapaInvitacion({
               }
             />
           </motion.div>
+        ) : (
+          /* Sin canción no habría ningún control aquí, y sin la flecha de
+             volver la etapa quedaría sin salida. */
+          <motion.div variants={linea} className="mt-5">
+            <button
+              type="button"
+              onClick={alCambiarCancion}
+              className="w-full rounded-2xl border border-dashed border-borde-fuerte px-4 py-3 text-sm font-semibold text-texto-tenue transition-colors hover:text-texto"
+            >
+              Te falta elegir tu canción
+            </button>
+          </motion.div>
         )}
       </motion.div>
 
@@ -254,6 +299,44 @@ export function EtapaInvitacion({
           vista y todavía no hay fotos que rescatar de la cuenta duplicada. */}
       <Identidad correo={correo} className="justify-center" />
     </MarcoSlide>
+  );
+}
+
+function IconoPlaylist() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-4 shrink-0 text-acento"
+      aria-hidden="true"
+    >
+      <path d="M9 18V5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
+    </svg>
+  );
+}
+
+function IconoGaleria() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-4 shrink-0 text-acento"
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <path d="M21 15l-5-5L5 21" />
+    </svg>
   );
 }
 

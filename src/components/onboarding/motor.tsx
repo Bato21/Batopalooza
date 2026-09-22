@@ -124,13 +124,31 @@ export function MotorOnboarding({
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden">
-      {/* Desde la invitación también se puede volver: es la única forma de
-          cambiar la canción una vez terminado el onboarding. */}
-      <BarraProgreso
-        etapa={etapa}
-        puedeVolver={etapa > ETAPA_MIN}
-        alVolver={retroceder}
-      />
+      {/* La invitación no lleva barra: ahí el onboarding ya terminó y un
+          "6/6" lleno no informa nada. Su propia cabecera trae la navegación
+          y el botón de cambiar la canción, que era lo único que se hacía
+          con la flecha de volver. */}
+      {/* Se colapsa en vez de desaparecer de golpe: la etapa 5 todavía se
+          está yendo cuando la etapa ya vale 6, y sin esto pegaría un salto
+          hacia arriba del alto de la barra a mitad de la transición. */}
+      <AnimatePresence initial={false}>
+        {etapa < ETAPA_MAX && (
+          <motion.div
+            key="barra"
+            className="shrink-0 overflow-hidden"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <BarraProgreso
+              etapa={etapa}
+              puedeVolver={etapa > ETAPA_MIN}
+              alVolver={retroceder}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* El error del guardado de fondo se muestra aquí y no dentro de la
           etapa: cuando aparece, la etapa ya se remontó y su estado local se
@@ -188,6 +206,7 @@ export function MotorOnboarding({
                 nombreAcompanante={nombreAcompanante}
                 cancion={cancion}
                 evento={evento}
+                alCambiarCancion={retroceder}
               />
             )}
           </motion.div>
