@@ -7,7 +7,7 @@ import { MarcoSlide } from "@/components/onboarding/marco-slide";
 import type { Avanzar } from "@/components/onboarding/motor";
 import { Boton } from "@/components/ui/boton";
 import type { Invitado, InvitadoMinimo } from "@/lib/tipos";
-import { nombreVisible } from "@/lib/tipos";
+import { MAX_ACOMPANANTES, nombreVisible } from "@/lib/tipos";
 
 type Props = {
   invitado: Invitado;
@@ -24,6 +24,9 @@ type Modo = "sin_elegir" | "solo" | "acompanante";
  * alguien a quien sí invitó (una pareja, un grupo de amigos). El segundo caso
  * casi nunca conoce a Bato, así que el buscador no puede ser la única salida:
  * la persona que lo trae puede no haberse registrado todavía.
+ *
+ * Nadie puede traer más de `MAX_ACOMPANANTES`: quien llegó al tope sigue
+ * apareciendo en la búsqueda, pero apagado y con el motivo a la vista.
  */
 
 const RETARDO_BUSQUEDA = 300;
@@ -244,34 +247,58 @@ export function EtapaAcompanante({ invitado, nombreAcompanante, avanzar }: Props
 
               {!buscando && resultados.length > 0 && (
                 <ul className="flex flex-col gap-2">
-                  {resultados.map((persona) => (
-                    <li key={persona.id}>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          guardar(
-                            { tipo: "invitado", invitadoId: persona.id },
-                            nombreVisible(persona),
-                          )
-                        }
-                        className="flex w-full items-center gap-3 rounded-2xl border border-borde bg-superficie/60 px-4 py-3 text-left transition-all duration-150 hover:border-acento active:scale-[0.98]"
-                      >
-                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primario/20 text-lg font-bold text-primario-suave">
-                          {nombreVisible(persona).charAt(0).toUpperCase()}
-                        </span>
-                        <span className="flex-1">
-                          <span className="block font-semibold">
-                            {nombreVisible(persona)}
+                  {resultados.map((persona) => {
+                    const lleno = persona.acompanantes >= MAX_ACOMPANANTES;
+
+                    return (
+                      <li key={persona.id}>
+                        <button
+                          type="button"
+                          disabled={lleno}
+                          onClick={() =>
+                            guardar(
+                              { tipo: "invitado", invitadoId: persona.id },
+                              nombreVisible(persona),
+                            )
+                          }
+                          className={
+                            lleno
+                              ? "flex w-full cursor-not-allowed items-center gap-3 rounded-2xl border border-dashed border-borde bg-superficie/30 px-4 py-3 text-left opacity-60"
+                              : "flex w-full items-center gap-3 rounded-2xl border border-borde bg-superficie/60 px-4 py-3 text-left transition-all duration-150 hover:border-acento active:scale-[0.98]"
+                          }
+                        >
+                          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primario/20 text-lg font-bold text-primario-suave">
+                            {nombreVisible(persona).charAt(0).toUpperCase()}
                           </span>
-                          {persona.apodo && persona.nombre && (
-                            <span className="block text-sm text-texto-tenue">
-                              {persona.nombre}
+                          <span className="flex-1">
+                            <span className="block font-semibold">
+                              {nombreVisible(persona)}
+                            </span>
+                            {/* Quien está lleno igual se muestra: si desapareciera
+                                de la lista, el invitado pensaría que no se ha
+                                registrado y lo escribiría a mano. */}
+                            {lleno ? (
+                              <span className="block text-sm text-texto-tenue">
+                                Ya viene con {MAX_ACOMPANANTES} +1
+                              </span>
+                            ) : (
+                              persona.apodo &&
+                              persona.nombre && (
+                                <span className="block text-sm text-texto-tenue">
+                                  {persona.nombre}
+                                </span>
+                              )
+                            )}
+                          </span>
+                          {lleno && (
+                            <span className="shrink-0 rounded-full border border-borde px-2.5 py-1 text-xs font-medium text-texto-tenue">
+                              Sin cupo
                             </span>
                           )}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
 

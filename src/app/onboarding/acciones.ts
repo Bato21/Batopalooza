@@ -10,7 +10,7 @@ import {
 import { procesarPendientes } from "@/lib/spotify/cola";
 import { identidadDesdeJwt } from "@/lib/jwt";
 import type { Cancion, ComoNosConocemos, Invitado } from "@/lib/tipos";
-import { ETAPA_MAX, ETAPA_MIN, nombreVisible } from "@/lib/tipos";
+import { ETAPA_MAX, ETAPA_MIN, MAX_ACOMPANANTES, nombreVisible } from "@/lib/tipos";
 
 export type Resultado =
   | { ok: true; invitado: Invitado }
@@ -25,6 +25,7 @@ const OPCIONES_VALIDAS: ComoNosConocemos[] = [
 
 const SIN_SESION = "Tu sesión expiró. Recarga la página y vuelve a entrar.";
 const SIN_GUARDAR = "No pudimos guardar. Revisa tu conexión e inténtalo de nuevo.";
+const CUPO_LLENO = `Esa persona ya viene con ${MAX_ACOMPANANTES} +1 y no le quedan cupos. Escribe a quien más te acerque, o entra como invitado de Bato.`;
 
 function limpiar(texto: string): string {
   return texto.trim().replace(/\s+/g, " ");
@@ -61,6 +62,12 @@ async function actualizarInvitado(
     // contigo mismo, así que no hace falta ir a leer el propio id antes.
     if (error?.code === "23514" && "acompanante_de_id" in cambios) {
       return { ok: false, error: "No puedes venir contigo mismo." };
+    }
+    // `BT001` lo levanta el trigger `limitar_acompanantes`. Se llega aquí
+    // cuando alguien se llenó justo entre que cargó el buscador y eligió:
+    // el buscador ya apaga a quien está lleno, esto es la red de abajo.
+    if (error?.code === "BT001") {
+      return { ok: false, error: CUPO_LLENO };
     }
     return { ok: false, error: SIN_GUARDAR };
   }

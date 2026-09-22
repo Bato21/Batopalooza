@@ -267,6 +267,28 @@ Varias personas pueden ser el +1 de la misma — es exactamente el caso del amig
 que llega con su grupo. La tarjeta de la etapa 6 muestra "+1 de Fulano" bajo el
 nombre, para que quien no conoce a Bato vea de quién cuelga su entrada.
 
+**Tope de cinco +1 por persona.** Para que nadie llegue con medio curso, el
+trigger `limitar_acompanantes` de Postgres rechaza el sexto. Está en la base y
+no en el servidor porque es el único lugar donde el límite es real: dos +1 que
+guardan a la vez leerían ambos "van cuatro" y pasarían los dos, así que el
+trigger bloquea la fila del anfitrión (`for update`) antes de contar. Se
+reconoce por el `SQLSTATE` `BT001`, que `acciones.ts` traduce al mensaje que ve
+el invitado.
+
+El número vive en dos sitios que tienen que decir lo mismo: la constante del
+trigger y `MAX_ACOMPANANTES` en `lib/tipos.ts`, que es de donde sale el texto
+de la pantalla. Para que casi nadie llegue a chocar con el error,
+`buscar_invitados` devuelve además cuántos +1 lleva cada resultado y la etapa
+apaga a quien ya está lleno. Sigue apareciendo en la lista, apagado y con el
+motivo: si desapareciera, el invitado pensaría que esa persona no se registró y
+la escribiría a mano.
+
+Esa es justamente la fuga: el tope solo cuenta los +1 **enlazados**
+(`acompanante_de_id`). Quien escribe el nombre a mano cae en
+`acompanante_de_texto`, que es texto suelto y no se puede contar de forma
+fiable, así que ahí no hay límite. Es el precio de dejar la salida a mano
+abierta; si alguna vez importa, se ve en el recuento final, no aquí.
+
 ## Por qué la app se siente rápida
 
 Tres decisiones, todas por el mismo motivo: entre tocar algo y ver la pantalla

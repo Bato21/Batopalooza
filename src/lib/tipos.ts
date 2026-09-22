@@ -44,7 +44,18 @@ export type InvitadoMinimo = {
   id: string;
   nombre: string | null;
   apodo: string | null;
+  /** Cuántos +1 lleva ya. Lo cuenta `buscar_invitados` en Postgres. */
+  acompanantes: number;
 };
+
+/**
+ * Cuántos +1 puede traer una persona. El tope de verdad no está aquí sino en
+ * el trigger `limitar_acompanantes` de Postgres, que es el único lugar donde
+ * dos personas guardando a la vez no se cuelan; esto es lo que hace que el
+ * buscador apague la opción antes y que el mensaje diga un número. Si cambia
+ * uno, cambia el otro.
+ */
+export const MAX_ACOMPANANTES = 5;
 
 /* Vistas de la galería. Vienen de funciones (`galeria`, `fotografos`,
    `playlist_completa`), no de las tablas: ya traen el nombre de quien subió o
