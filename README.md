@@ -77,15 +77,17 @@ que leen los invitados y puede ser vago ("20 o 21 de noviembre"), mientras que
 `evento_fecha_iso` es la que mueve la cuenta regresiva y el calendario, y tiene
 que ser una sola.
 
-**La fecha ya está cerrada: viernes 20 de noviembre de 2026.** Lo único que
-sigue por confirmar es el lugar.
+**Todo cerrado (2026-11-12): sábado 21 de noviembre de 2026, citación a las
+18:00, en Avenida Vitacura 5070, depto 92.** Ojo: `config` se lee sin sesión
+(la política solo pide `publico = true`), así que la dirección queda visible
+para cualquiera que tenga la URL. Se decidió dejarla así.
 
 | clave | valor actual |
 |---|---|
-| `evento_fecha_texto` | Viernes 20 de noviembre |
-| `evento_fecha_iso` | 2026-11-20 |
-| `evento_hora_inicio` / `evento_hora_fin` | 22:00 / 04:00 |
-| `evento_lugar_nombre` / `evento_direccion` | TBA / Por confirmar |
+| `evento_fecha_texto` | Sábado 21 de noviembre |
+| `evento_fecha_iso` | 2026-11-21 |
+| `evento_hora_inicio` / `evento_hora_fin` | 18:00 / 00:00 |
+| `evento_lugar_nombre` / `evento_direccion` | Avenida Vitacura 5070 / Depto 92 |
 | `evento_dress_code` | Sin dress code: ven como quieras |
 
 ## Empezar de cero

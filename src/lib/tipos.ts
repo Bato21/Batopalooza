@@ -113,10 +113,10 @@ export type ConfigEvento = {
  */
 export const EVENTO_POR_DEFECTO: ConfigEvento = {
   titulo: "Bato cumple 24",
-  fechaIso: "2026-11-20",
-  fechaTexto: "Viernes 20 de noviembre",
-  horaInicio: "22:00",
-  horaFin: "04:00",
+  fechaIso: "2026-11-21",
+  fechaTexto: "Sábado 21 de noviembre",
+  horaInicio: "18:00",
+  horaFin: "00:00",
   lugarNombre: "TBA",
   direccion: "Por confirmar",
   ciudad: "Santiago, Chile",
