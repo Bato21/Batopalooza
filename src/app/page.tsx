@@ -44,8 +44,8 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
 
       <footer className="text-sm text-texto-tenue">
         <p>
-          Vas a elegir una canción para la playlist de la noche y a recibir tu
-          invitación.
+          Vas a elegir hasta tres canciones para la playlist de la noche y a
+          recibir tu invitación.
         </p>
       </footer>
     </main>

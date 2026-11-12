@@ -57,6 +57,15 @@ export type InvitadoMinimo = {
  */
 export const MAX_ACOMPANANTES = 5;
 
+/**
+ * Cuántas canciones puede pedir cada invitado. Igual que con los +1, el tope
+ * real lo pone el trigger `limitar_canciones` de Postgres (dos pestañas
+ * agregando a la vez leerían las dos "van dos"); esto es lo que esconde el
+ * buscador al llegar al tope y lo que dice el texto. Si cambia uno, cambia el
+ * otro.
+ */
+export const MAX_CANCIONES = 3;
+
 /* Vistas de la galería. Vienen de funciones (`galeria`, `fotografos`,
    `playlist_completa`), no de las tablas: ya traen el nombre de quien subió o
    pidió cada cosa, y la URL firmada en el caso de las fotos. */

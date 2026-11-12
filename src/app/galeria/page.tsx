@@ -17,7 +17,7 @@ export default async function Galeria() {
 
   const supabase = await crearClienteServidor();
 
-  const [fotos, fotografos, playlist, evento, { data: miCancion }] =
+  const [fotos, fotografos, playlist, evento, { data: misCanciones }] =
     await Promise.all([
       obtenerFotos(),
       obtenerFotografos(),
@@ -27,7 +27,7 @@ export default async function Galeria() {
         .from("songs")
         .select("spotify_track_id")
         .eq("guest_id", sesion.invitado.id)
-        .maybeSingle<{ spotify_track_id: string }>(),
+        .returns<{ spotify_track_id: string }[]>(),
     ]);
 
   return (
@@ -40,7 +40,7 @@ export default async function Galeria() {
       fotografosIniciales={fotografos}
       playlist={playlist}
       playlistUrl={evento.playlistUrl}
-      miTrackId={miCancion?.spotify_track_id ?? null}
+      misTrackIds={(misCanciones ?? []).map((c) => c.spotify_track_id)}
     />
   );
 }

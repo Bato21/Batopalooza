@@ -22,9 +22,10 @@ import { ETAPA_MAX, ETAPA_MIN } from "@/lib/tipos";
  * deja de depender de la red. Si el guardado falla se vuelve a la etapa,
  * con lo escrito intacto y el error a la vista.
  *
- * La etapa de la canción no lo usa a propósito: ahí el servidor puede
- * rechazar la pista porque otro se adelantó, y no se puede decir "listo"
- * antes de saberlo.
+ * Elegir cada canción no lo usa a propósito: ahí el servidor puede rechazar
+ * la pista porque otro se adelantó, y no se puede decir "listo" antes de
+ * saberlo. El "Continuar" de esa etapa sí, porque ya no hay nada que
+ * rechazar.
  */
 export type Avanzar = (
   invitado: Invitado,
@@ -38,7 +39,7 @@ type Props = {
   invitadoInicial: Invitado;
   correo: string;
   nombreAcompananteInicial: string | null;
-  cancionInicial: Cancion | null;
+  cancionesIniciales: Cancion[];
   totalCanciones: number;
   evento: ConfigEvento;
 };
@@ -64,12 +65,12 @@ export function MotorOnboarding({
   invitadoInicial,
   correo,
   nombreAcompananteInicial,
-  cancionInicial,
+  cancionesIniciales,
   totalCanciones,
   evento,
 }: Props) {
   const [invitado, setInvitado] = useState(invitadoInicial);
-  const [cancion, setCancion] = useState(cancionInicial);
+  const [canciones, setCanciones] = useState(cancionesIniciales);
   const [nombreAcompanante, setNombreAcompanante] = useState(
     nombreAcompananteInicial,
   );
@@ -126,7 +127,7 @@ export function MotorOnboarding({
     <main className="flex h-dvh flex-col overflow-hidden">
       {/* La invitación no lleva barra: ahí el onboarding ya terminó y un
           "6/6" lleno no informa nada. Su propia cabecera trae la navegación
-          y el botón de cambiar la canción, que era lo único que se hacía
+          y el botón de cambiar las canciones, que era lo único que se hacía
           con la flecha de volver. */}
       {/* Se colapsa en vez de desaparecer de golpe: la etapa 5 todavía se
           está yendo cuando la etapa ya vale 6, y sin esto pegaría un salto
@@ -191,12 +192,10 @@ export function MotorOnboarding({
             {etapa === 5 && (
               <EtapaCancion
                 invitado={invitado}
-                cancion={cancion}
+                canciones={canciones}
                 totalCanciones={totalCanciones}
-                avanzar={(actualizado, elegida) => {
-                  setCancion(elegida);
-                  avanzar(actualizado);
-                }}
+                alCambiar={setCanciones}
+                avanzar={avanzar}
               />
             )}
             {etapa === 6 && (
@@ -204,9 +203,9 @@ export function MotorOnboarding({
                 invitado={invitado}
                 correo={correo}
                 nombreAcompanante={nombreAcompanante}
-                cancion={cancion}
+                canciones={canciones}
                 evento={evento}
-                alCambiarCancion={retroceder}
+                alCambiarCanciones={retroceder}
               />
             )}
           </motion.div>

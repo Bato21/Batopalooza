@@ -25,7 +25,7 @@ type Props = {
   fotografosIniciales: Fotografo[];
   playlist: CancionPlaylist[];
   playlistUrl: string | null;
-  miTrackId: string | null;
+  misTrackIds: string[];
 };
 
 type Pestana = "fotos" | "playlist";
@@ -39,7 +39,7 @@ export function VistaGaleria({
   fotografosIniciales,
   playlist,
   playlistUrl,
-  miTrackId,
+  misTrackIds,
 }: Props) {
   const [pestana, setPestana] = useState<Pestana>("fotos");
   const [fotos, setFotos] = useState(fotosIniciales);
@@ -161,7 +161,7 @@ export function VistaGaleria({
             <ListaPlaylist
               canciones={playlist}
               playlistUrl={playlistUrl}
-              miTrackId={miTrackId}
+              misTrackIds={misTrackIds}
             />
           )}
         </motion.div>

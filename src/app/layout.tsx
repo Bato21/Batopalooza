@@ -17,10 +17,10 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Bato cumple 24",
   description:
-    "Sábado 21 de noviembre · Santiago. Regístrate, elige tu canción y recibe tu invitación.",
+    "Sábado 21 de noviembre · Santiago. Regístrate, elige tus canciones y recibe tu invitación.",
   openGraph: {
     title: "Bato cumple 24",
-    description: "Estás invitado. Regístrate y elige tu canción.",
+    description: "Estás invitado. Regístrate y elige tus canciones.",
     type: "website",
   },
 };

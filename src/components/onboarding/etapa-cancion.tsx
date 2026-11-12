@@ -1,13 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { guardarCancion } from "@/app/onboarding/acciones";
+import {
+  agregarCancion,
+  confirmarCanciones,
+  quitarCancion,
+} from "@/app/onboarding/acciones";
+import type { Avanzar } from "@/components/onboarding/motor";
 import { MarcoSlide } from "@/components/onboarding/marco-slide";
 import { FilaCancion } from "@/components/ui/fila-cancion";
 import { useReproductor } from "@/components/ui/use-reproductor";
 import { Boton } from "@/components/ui/boton";
 import type { Cancion, Invitado } from "@/lib/tipos";
+import { MAX_CANCIONES } from "@/lib/tipos";
 
 type CancionSpotify = {
   id: string;
@@ -23,27 +28,38 @@ type CancionSpotify = {
 
 type Props = {
   invitado: Invitado;
-  cancion: Cancion | null;
+  canciones: Cancion[];
   totalCanciones: number;
-  avanzar: (invitado: Invitado, cancion: Cancion) => void;
+  /** Avisa al motor de cada cambio, para que la invitación muestre la lista al día. */
+  alCambiar: (canciones: Cancion[]) => void;
+  avanzar: Avanzar;
 };
 
 const RETARDO_BUSQUEDA = 300;
 
-export function EtapaCancion({ invitado, cancion, totalCanciones, avanzar }: Props) {
-  const [suya, setSuya] = useState<Cancion | null>(cancion);
-  const [cambiando, setCambiando] = useState(!cancion);
+export function EtapaCancion({
+  invitado,
+  canciones,
+  totalCanciones,
+  alCambiar,
+  avanzar,
+}: Props) {
+  const [suyas, setSuyas] = useState<Cancion[]>(canciones);
   const [consulta, setConsulta] = useState("");
   const [resultados, setResultados] = useState<CancionSpotify[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [busco, setBusco] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState<string | null>(null);
+  const [quitando, setQuitando] = useState<string | null>(null);
   const [total, setTotal] = useState(totalCanciones);
 
   const reproductor = useReproductor();
   const abortRef = useRef<AbortController | null>(null);
   const temporizadorRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const llena = suyas.length >= MAX_CANCIONES;
+  const ocupado = Boolean(guardando || quitando);
 
   useEffect(
     () => () => {
@@ -108,35 +124,67 @@ export function EtapaCancion({ invitado, cancion, totalCanciones, avanzar }: Pro
     }, RETARDO_BUSQUEDA);
   }
 
+  function aplicar(nuevas: Cancion[], nuevoTotal: number) {
+    setSuyas(nuevas);
+    setTotal(nuevoTotal);
+    alCambiar(nuevas);
+  }
+
+  // Sin avance optimista: el servidor puede rechazar la pista porque otro se
+  // adelantó, y no se puede mostrar como elegida antes de saberlo.
   async function elegir(pista: CancionSpotify) {
-    if (guardando) return;
+    if (ocupado || llena) return;
 
     reproductor.pausar();
     setGuardando(pista.id);
     setError(null);
 
-    const resultado = await guardarCancion(pista.id);
+    const resultado = await agregarCancion(pista.id);
+    setGuardando(null);
 
     if (!resultado.ok) {
       setError(resultado.error);
-      setGuardando(null);
       return;
     }
 
-    setSuya(resultado.cancion);
-    setTotal(resultado.total);
-    avanzar(resultado.invitado, resultado.cancion);
+    aplicar(resultado.canciones, resultado.total);
+  }
+
+  async function quitar(cancion: Cancion) {
+    if (ocupado) return;
+
+    if (reproductor.sonando === cancion.spotify_track_id) reproductor.pausar();
+    setQuitando(cancion.id);
+    setError(null);
+
+    const resultado = await quitarCancion(cancion.id);
+    setQuitando(null);
+
+    if (!resultado.ok) {
+      setError(resultado.error);
+      return;
+    }
+
+    aplicar(resultado.canciones, resultado.total);
+  }
+
+  function continuar() {
+    reproductor.pausar();
+    // Aquí sí puede ser optimista: con al menos una canción guardada, lo único
+    // que puede fallar es la red, y el motor vuelve a la etapa si pasa.
+    avanzar(invitado, { guardado: confirmarCanciones() });
   }
 
   const termino = consulta.trim();
   const sinResultados =
     busco && !buscando && termino.length >= 2 && resultados.length === 0;
+  const idsSuyos = new Set(suyas.map((c) => c.spotify_track_id));
 
   return (
     <MarcoSlide
       volanta="Lo importante"
-      titulo="Tu canción"
-      descripcion="Una por persona. La que tiene que sonar sí o sí."
+      titulo="Tus canciones"
+      descripcion={`De una a ${MAX_CANCIONES}. Las que tienen que sonar sí o sí.`}
       error={error}
       centrado={false}
       pie={
@@ -148,12 +196,13 @@ export function EtapaCancion({ invitado, cancion, totalCanciones, avanzar }: Pro
                 ? "ya va 1 canción en la playlist"
                 : `ya van ${total} canciones en la playlist`}
           </p>
-          {suya && !cambiando && (
+          {suyas.length > 0 && (
             <Boton
               type="button"
               variante="acento"
-              onClick={() => avanzar(invitado, suya)}
-              className="w-full"
+              onClick={continuar}
+              disabled={ocupado}
+              className="revelar w-full"
             >
               Continuar
             </Boton>
@@ -161,72 +210,60 @@ export function EtapaCancion({ invitado, cancion, totalCanciones, avanzar }: Pro
         </div>
       }
     >
-      <AnimatePresence mode="wait" initial={false}>
-        {suya && !cambiando ? (
-          <motion.div
-            key="suya"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.22 }}
-            className="flex flex-col gap-3"
-          >
-            <p className="text-sm font-semibold text-acento">Ya elegiste esta:</p>
-            <FilaCancion
-              pista={{
-                id: suya.spotify_track_id,
-                titulo: suya.titulo,
-                artista: suya.artista,
-                album: suya.album,
-                coverUrl: suya.cover_url,
-                previewUrl: suya.preview_url,
-              }}
-              seleccionada
-              sonando={reproductor.sonando === suya.spotify_track_id}
-              cargandoPreview={reproductor.cargando === suya.spotify_track_id}
-              sinPreview={reproductor.sinPreview === suya.spotify_track_id}
-              alReproducir={() =>
-                reproductor.alternar({
-                  id: suya.spotify_track_id,
-                  titulo: suya.titulo,
-                  artista: suya.artista,
-                  previewUrl: suya.preview_url,
-                })
-              }
-            />
-            <button
-              type="button"
-              onClick={() => {
-                setCambiando(true);
-                setConsulta("");
-                setResultados([]);
-                setBusco(false);
-              }}
-              className="self-start text-sm font-medium text-texto-tenue underline underline-offset-4 hover:text-texto"
-            >
-              Cambiarla por otra
-            </button>
-          </motion.div>
+      <div className="flex flex-col gap-5">
+        {suyas.length > 0 && (
+          <section className="flex flex-col gap-2">
+            <p className="text-sm font-semibold text-acento">
+              Elegiste {suyas.length} de {MAX_CANCIONES}
+            </p>
+            {suyas.map((cancion) => (
+              <div key={cancion.id} className="revelar">
+                <FilaCancion
+                  pista={{
+                    id: cancion.spotify_track_id,
+                    titulo: cancion.titulo,
+                    artista: cancion.artista,
+                    album: cancion.album,
+                    coverUrl: cancion.cover_url,
+                    previewUrl: cancion.preview_url,
+                  }}
+                  seleccionada
+                  sonando={reproductor.sonando === cancion.spotify_track_id}
+                  cargandoPreview={reproductor.cargando === cancion.spotify_track_id}
+                  sinPreview={reproductor.sinPreview === cancion.spotify_track_id}
+                  alReproducir={() =>
+                    reproductor.alternar({
+                      id: cancion.spotify_track_id,
+                      titulo: cancion.titulo,
+                      artista: cancion.artista,
+                      previewUrl: cancion.preview_url,
+                    })
+                  }
+                  alQuitar={() => quitar(cancion)}
+                  quitando={quitando === cancion.id}
+                />
+              </div>
+            ))}
+          </section>
+        )}
+
+        {llena ? (
+          <p className="px-1 text-sm text-texto-tenue">
+            Ya tienes tus {MAX_CANCIONES}. Si quieres otra, quita una de arriba.
+          </p>
         ) : (
-          <motion.div
-            key="buscador"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.22 }}
-            className="flex flex-col gap-4"
-          >
+          <div className="flex flex-col gap-4">
             <input
-              autoFocus
+              autoFocus={suyas.length === 0}
               type="search"
               autoComplete="off"
               enterKeyHint="search"
               maxLength={100}
-              placeholder="Canción o artista"
+              placeholder={suyas.length === 0 ? "Canción o artista" : "Otra canción o artista"}
               value={consulta}
               onChange={(evento) => alEscribir(evento.target.value)}
               className="campo text-2xl"
-              aria-label="Busca tu canción"
+              aria-label="Busca una canción"
             />
 
             <div className="min-h-[14rem] space-y-2">
@@ -240,7 +277,7 @@ export function EtapaCancion({ invitado, cancion, totalCanciones, avanzar }: Pro
                     key={pista.id}
                     pista={pista}
                     tomadaPor={pista.tomadaPor}
-                    esMia={pista.esMia}
+                    esMia={idsSuyos.has(pista.id)}
                     guardando={guardando === pista.id}
                     sonando={reproductor.sonando === pista.id}
                     cargandoPreview={reproductor.cargando === pista.id}
@@ -270,22 +307,9 @@ export function EtapaCancion({ invitado, cancion, totalCanciones, avanzar }: Pro
                 </p>
               )}
             </div>
-
-            {suya && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCambiando(false);
-                  reproductor.pausar();
-                }}
-                className="self-start text-sm font-medium text-texto-tenue underline underline-offset-4 hover:text-texto"
-              >
-                Mejor me quedo con la que tenía
-              </button>
-            )}
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </div>
     </MarcoSlide>
   );
 }

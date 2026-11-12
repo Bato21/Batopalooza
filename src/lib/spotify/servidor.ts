@@ -327,7 +327,7 @@ export async function asegurarPlaylist(
     method: "POST",
     body: JSON.stringify({
       name: nombre,
-      description: "La playlist que armaron los invitados, una canción por persona.",
+      description: "La playlist que armaron los invitados, hasta tres canciones por persona.",
       public: true,
     }),
   });

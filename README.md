@@ -1,6 +1,6 @@
 # Batopalooza · Bato cumple 24
 
-App de la fiesta: onboarding por slides, canción por invitado (Spotify), tarjeta
+App de la fiesta: onboarding por slides, de una a tres canciones por invitado (Spotify), tarjeta
 de invitación con cuenta regresiva y galería de fotos.
 
 Stack: Next.js 16 (App Router) · TypeScript · Tailwind v4 · Supabase (Postgres +
@@ -199,6 +199,16 @@ y queda en cola (`agregada_a_playlist = false`). La cola se reintenta sola cada
 vez que alguien elige canción, y a mano desde `/admin/spotify`. El invitado
 nunca ve el error.
 
+**De una a tres canciones por persona.** La etapa 5 guarda cada canción al
+tocarla (sin avance optimista: el servidor puede rechazarla) y la muestra en
+una lista con una equis para quitarla, que también la saca de la playlist. El
+buscador desaparece al llegar a tres y "Continuar" aparece con la primera. El
+tope de verdad es el trigger `limitar_canciones` de Postgres, por lo mismo que
+el de los +1: bloquea la fila del invitado (`for update`) antes de contar, así
+que dos pestañas agregando a la vez no pasan de tres. Se reconoce por el
+`SQLSTATE` `BT002`. El número vive en dos sitios: la constante del trigger y
+`MAX_CANCIONES` en `lib/tipos.ts`.
+
 **Sin canciones repetidas:** una pista solo puede estar pedida por una persona
 (índice único en `songs.spotify_track_id`). En el buscador, las que ya eligió
 alguien salen apagadas y con el nombre de quien las pidió — se pueden escuchar,
@@ -352,8 +362,8 @@ para algo muy concreto: cambiar la canción. En su lugar, arriba van las dos
 salidas de verdad — "La playlist" (abre Spotify, con la flechita de enlace
 externo) y "La galería" — como dos botones del mismo peso que se reparten el
 ancho, y abajo queda un solo botón principal, el del calendario. La edición de
-la canción es ahora un "Cambiarla" pegado a la canción misma, que devuelve a la
-etapa 5; desde ahí se vuelve con "Continuar", que no reescribe nada.
+las canciones es ahora un "Cambiarla(s)" pegado a la lista misma, que devuelve
+a la etapa 5; desde ahí se vuelve con "Continuar", que no reescribe nada.
 
 Esta pantalla es también la de vuelta, no solo la de llegada: el "Mi invitación"
 de la galería apunta aquí, así que la navegación de arriba se usa más de lo que

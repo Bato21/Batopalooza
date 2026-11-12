@@ -20,12 +20,13 @@ export default async function Onboarding() {
     nombreAcompanante = (data as string | null) ?? null;
   }
 
-  const [{ data: cancion }, { data: total }, evento] = await Promise.all([
+  const [{ data: canciones }, { data: total }, evento] = await Promise.all([
     supabase
       .from("songs")
       .select("*")
       .eq("guest_id", sesion.invitado.id)
-      .maybeSingle<Cancion>(),
+      .order("created_at", { ascending: true })
+      .returns<Cancion[]>(),
     supabase.rpc("contar_canciones"),
     obtenerEvento(),
   ]);
@@ -35,7 +36,7 @@ export default async function Onboarding() {
       invitadoInicial={sesion.invitado}
       correo={sesion.email}
       nombreAcompananteInicial={nombreAcompanante}
-      cancionInicial={cancion ?? null}
+      cancionesIniciales={canciones ?? []}
       totalCanciones={Number(total ?? 0)}
       evento={evento}
     />

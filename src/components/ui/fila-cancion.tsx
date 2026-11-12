@@ -24,6 +24,9 @@ type Props = {
   guardando?: boolean;
   alReproducir?: () => void;
   alElegir?: () => void;
+  /** Si viene, aparece una equis para sacar la canción de las propias. */
+  alQuitar?: () => void;
+  quitando?: boolean;
 };
 
 export function FilaCancion({
@@ -38,6 +41,8 @@ export function FilaCancion({
   guardando = false,
   alReproducir,
   alElegir,
+  alQuitar,
+  quitando = false,
 }: Props) {
   const contenido = (
     <>
@@ -97,7 +102,8 @@ export function FilaCancion({
   );
 
   // Una canción ya pedida por otra persona se puede escuchar, pero no elegir.
-  const elegible = alElegir && !tomadaPor;
+  // La propia tampoco: ya está entre las elegidas.
+  const elegible = alElegir && !tomadaPor && !esMia;
 
   return (
     <div
@@ -146,6 +152,24 @@ export function FilaCancion({
           ) : (
             <svg viewBox="0 0 24 24" fill="currentColor" className="size-4" aria-hidden="true">
               <path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.3-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z" />
+            </svg>
+          )}
+        </button>
+      )}
+
+      {alQuitar && (
+        <button
+          type="button"
+          onClick={alQuitar}
+          disabled={quitando}
+          aria-label={`Quitar ${pista.titulo}`}
+          className="grid size-11 shrink-0 place-items-center rounded-full border border-borde text-texto-tenue transition-all duration-150 hover:border-error hover:text-error active:scale-95 disabled:opacity-60"
+        >
+          {quitando ? (
+            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="size-4" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           )}
         </button>

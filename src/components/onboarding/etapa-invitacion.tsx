@@ -18,10 +18,10 @@ type Props = {
   correo: string;
   /** A quién acompaña, si vino como +1 de alguien. */
   nombreAcompanante: string | null;
-  cancion: Cancion | null;
+  canciones: Cancion[];
   evento: ConfigEvento;
   /** Devuelve a la etapa 5. Es la única edición que queda a mano desde aquí. */
-  alCambiarCancion: () => void;
+  alCambiarCanciones: () => void;
 };
 
 /** Las dos salidas de arriba: mismo peso, mismo tamaño, se reparten el ancho. */
@@ -68,9 +68,9 @@ export function EtapaInvitacion({
   invitado,
   correo,
   nombreAcompanante,
-  cancion,
+  canciones,
   evento,
-  alCambiarCancion,
+  alCambiarCanciones,
 }: Props) {
   const reducido = useReducedMotion();
   const reproductor = useReproductor();
@@ -239,44 +239,49 @@ export function EtapaInvitacion({
           </div>
         </motion.dl>
 
-        {/* Cambiar la canción era lo único que se hacía volviendo con la
-            flecha. Ahora el control dice lo que hace y está pegado a la
-            canción, en vez de ser una flecha genérica arriba. */}
-        {cancion ? (
+        {/* Cambiar las canciones era lo único que se hacía volviendo con la
+            flecha. Ahora el control dice lo que hace y está pegado a las
+            canciones, en vez de ser una flecha genérica arriba. */}
+        {canciones.length > 0 ? (
           <motion.div variants={linea} className="mt-5">
             <div className="mb-2 flex items-baseline justify-between gap-3">
               <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-texto-tenue">
-                La que pediste
+                {canciones.length === 1 ? "La que pediste" : "Las que pediste"}
               </p>
               <button
                 type="button"
-                onClick={alCambiarCancion}
+                onClick={alCambiarCanciones}
                 className="shrink-0 text-sm font-medium text-texto-tenue underline underline-offset-4 transition-colors hover:text-texto"
               >
-                Cambiarla
+                {canciones.length === 1 ? "Cambiarla" : "Cambiarlas"}
               </button>
             </div>
-            <FilaCancion
-              pista={{
-                id: cancion.spotify_track_id,
-                titulo: cancion.titulo,
-                artista: cancion.artista,
-                coverUrl: cancion.cover_url,
-                previewUrl: cancion.preview_url,
-              }}
-              seleccionada
-              sonando={reproductor.sonando === cancion.spotify_track_id}
-              cargandoPreview={reproductor.cargando === cancion.spotify_track_id}
-              sinPreview={reproductor.sinPreview === cancion.spotify_track_id}
-              alReproducir={() =>
-                reproductor.alternar({
-                  id: cancion.spotify_track_id,
-                  titulo: cancion.titulo,
-                  artista: cancion.artista,
-                  previewUrl: cancion.preview_url,
-                })
-              }
-            />
+            <div className="space-y-2">
+              {canciones.map((cancion) => (
+                <FilaCancion
+                  key={cancion.id}
+                  pista={{
+                    id: cancion.spotify_track_id,
+                    titulo: cancion.titulo,
+                    artista: cancion.artista,
+                    coverUrl: cancion.cover_url,
+                    previewUrl: cancion.preview_url,
+                  }}
+                  seleccionada
+                  sonando={reproductor.sonando === cancion.spotify_track_id}
+                  cargandoPreview={reproductor.cargando === cancion.spotify_track_id}
+                  sinPreview={reproductor.sinPreview === cancion.spotify_track_id}
+                  alReproducir={() =>
+                    reproductor.alternar({
+                      id: cancion.spotify_track_id,
+                      titulo: cancion.titulo,
+                      artista: cancion.artista,
+                      previewUrl: cancion.preview_url,
+                    })
+                  }
+                />
+              ))}
+            </div>
           </motion.div>
         ) : (
           /* Sin canción no habría ningún control aquí, y sin la flecha de
@@ -284,10 +289,10 @@ export function EtapaInvitacion({
           <motion.div variants={linea} className="mt-5">
             <button
               type="button"
-              onClick={alCambiarCancion}
+              onClick={alCambiarCanciones}
               className="w-full rounded-2xl border border-dashed border-borde-fuerte px-4 py-3 text-sm font-semibold text-texto-tenue transition-colors hover:text-texto"
             >
-              Te falta elegir tu canción
+              Te faltan tus canciones
             </button>
           </motion.div>
         )}
