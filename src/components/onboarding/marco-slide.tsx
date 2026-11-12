@@ -39,7 +39,7 @@ export function MarcoSlide({
       {encabezado && <div className="shrink-0">{encabezado}</div>}
 
       <div
-        className={`sin-scrollbar flex flex-1 flex-col gap-7 overflow-y-auto py-4 ${
+        className={`sin-scrollbar flex flex-1 flex-col gap-7 overflow-y-auto overflow-x-hidden py-4 ${
           centrado ? "justify-center" : "justify-start pt-8"
         }`}
       >

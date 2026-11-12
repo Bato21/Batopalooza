@@ -3,6 +3,7 @@ import { obtenerSesionInvitado } from "@/lib/sesion";
 import { obtenerEvento } from "@/lib/evento";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { MotorOnboarding } from "@/components/onboarding/motor";
+import { enlaceCalendario } from "@/lib/calendario";
 import type { Cancion } from "@/lib/tipos";
 
 export default async function Onboarding() {
@@ -39,6 +40,7 @@ export default async function Onboarding() {
       cancionesIniciales={canciones ?? []}
       totalCanciones={Number(total ?? 0)}
       evento={evento}
+      enlaceCalendario={enlaceCalendario()}
     />
   );
 }

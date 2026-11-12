@@ -20,6 +20,8 @@ type Props = {
   nombreAcompanante: string | null;
   canciones: Cancion[];
   evento: ConfigEvento;
+  /** `/api/calendario` con firma: el teléfono lo pide sin la cookie de sesión. */
+  enlaceCalendario: string;
   /** Devuelve a la etapa 5. Es la única edición que queda a mano desde aquí. */
   alCambiarCanciones: () => void;
 };
@@ -70,6 +72,7 @@ export function EtapaInvitacion({
   nombreAcompanante,
   canciones,
   evento,
+  enlaceCalendario,
   alCambiarCanciones,
 }: Props) {
   const reducido = useReducedMotion();
@@ -157,7 +160,7 @@ export function EtapaInvitacion({
       }
       pie={
         <a
-          href="/api/calendario"
+          href={enlaceCalendario}
           download="batopalooza.ics"
           className={estilosBoton("acento", "w-full")}
         >
@@ -199,7 +202,10 @@ export function EtapaInvitacion({
           </span>
         </motion.div>
 
-        {/* Perforación de ticket: la línea punteada y las dos muescas. */}
+        {/* Perforación de ticket: la línea punteada y las dos muescas. Las
+            muescas sobresalen 8 px de la tarjeta a propósito (la mitad de
+            afuera se funde con el fondo); el overflow-x-hidden de MarcoSlide
+            es lo que impide que esos 8 px abran un scroll horizontal. */}
         <div className="relative my-5" aria-hidden="true">
           <span className="absolute -left-7 top-1/2 size-4 -translate-y-1/2 rounded-full bg-fondo" />
           <span className="absolute -right-7 top-1/2 size-4 -translate-y-1/2 rounded-full bg-fondo" />
@@ -210,7 +216,7 @@ export function EtapaInvitacion({
           <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-texto-tenue">
             A nombre de
           </p>
-          <p className="titulo degradado mt-1 text-[clamp(1.75rem,8vw,2.5rem)]">
+          <p className="titulo degradado mt-1 break-words text-[clamp(1.75rem,8vw,2.5rem)]">
             {nombre}
           </p>
           {traidoPor && (

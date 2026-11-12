@@ -42,6 +42,7 @@ type Props = {
   cancionesIniciales: Cancion[];
   totalCanciones: number;
   evento: ConfigEvento;
+  enlaceCalendario: string;
 };
 
 const VARIANTES: Variants = {
@@ -68,6 +69,7 @@ export function MotorOnboarding({
   cancionesIniciales,
   totalCanciones,
   evento,
+  enlaceCalendario,
 }: Props) {
   const [invitado, setInvitado] = useState(invitadoInicial);
   const [canciones, setCanciones] = useState(cancionesIniciales);
@@ -205,6 +207,7 @@ export function MotorOnboarding({
                 nombreAcompanante={nombreAcompanante}
                 canciones={canciones}
                 evento={evento}
+                enlaceCalendario={enlaceCalendario}
                 alCambiarCanciones={retroceder}
               />
             )}

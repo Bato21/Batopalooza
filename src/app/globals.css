@@ -55,6 +55,11 @@ body {
   color: var(--texto);
   font-family: var(--font-sans);
   overscroll-behavior-y: none;
+  /* Casi todos entran desde el teléfono: la página nunca se arrastra de lado.
+     `clip` y no `hidden` para no crear un contenedor de scroll (eso rompería
+     los `sticky`). Cada contenedor con scroll vertical propio necesita además
+     su `overflow-x-hidden`, como MarcoSlide. */
+  overflow-x: clip;
 }
 
 /* Resplandor de fondo, fijo para que no se mueva entre slides */
