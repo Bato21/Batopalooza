@@ -92,21 +92,28 @@ para cualquiera que tenga la URL. Se decidió dejarla así.
 
 ## Empezar de cero
 
-La base se vació el 1 de septiembre de 2026. Los datos del evento en `config` se
-conservaron y la cuenta de Spotify sigue conectada. Desde entonces se han ido
-registrando invitados de verdad.
+La base se vació por última vez el 12 de noviembre de 2026, junto con la
+playlist de Spotify, para mandar el link definitivo con el cambio a tres
+canciones. Los datos del evento en `config` se conservaron y la cuenta de
+Spotify sigue conectada.
 
 Para volver a dejarla limpia (borra **todo**, sin vuelta atrás):
 
 ```sql
 delete from photos;
 delete from songs;
+delete from rate_limit_hits;
 delete from guests;
 delete from auth.users;
 ```
 
-Eso no toca la playlist de Spotify: las pistas hay que sacarlas aparte con
-`DELETE /playlists/{id}/items`, o a mano desde la app de Spotify.
+Eso no toca dos cosas que hay que limpiar aparte:
+
+- **Los archivos del bucket `fotos`.** Borrar las filas de `photos` deja las
+  imágenes huérfanas en Storage (pasó en el vaciado de septiembre). Se borran
+  desde Storage en el dashboard, o con la API de Storage.
+- **La playlist de Spotify:** las pistas se sacan con
+  `DELETE /playlists/{id}/items`, o a mano desde la app de Spotify.
 
 Ojo con crear invitados de prueba por la API de admin: nacen **sin
 contraseña**, así que no pueden entrar con el flujo actual. Para probar,
