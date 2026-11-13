@@ -7,10 +7,12 @@ import { EtapaNombre } from "@/components/onboarding/etapa-nombre";
 import { EtapaApodo } from "@/components/onboarding/etapa-apodo";
 import { EtapaConocemos } from "@/components/onboarding/etapa-conocemos";
 import { EtapaAcompanante } from "@/components/onboarding/etapa-acompanante";
+import { EtapaTrago } from "@/components/onboarding/etapa-trago";
 import { EtapaCancion } from "@/components/onboarding/etapa-cancion";
 import { EtapaInvitacion } from "@/components/onboarding/etapa-invitacion";
 import type { Resultado } from "@/app/onboarding/acciones";
 import type { Cancion, ConfigEvento, Invitado } from "@/lib/tipos";
+import type { EleccionTrago } from "@/lib/tragos";
 import { ETAPA_MAX, ETAPA_MIN } from "@/lib/tipos";
 
 /**
@@ -41,6 +43,7 @@ type Props = {
   nombreAcompananteInicial: string | null;
   cancionesIniciales: Cancion[];
   totalCanciones: number;
+  elecciones: EleccionTrago[];
   evento: ConfigEvento;
   enlaceCalendario: string;
 };
@@ -68,6 +71,7 @@ export function MotorOnboarding({
   nombreAcompananteInicial,
   cancionesIniciales,
   totalCanciones,
+  elecciones,
   evento,
   enlaceCalendario,
 }: Props) {
@@ -128,11 +132,11 @@ export function MotorOnboarding({
   return (
     <main className="flex h-dvh flex-col overflow-hidden">
       {/* La invitación no lleva barra: ahí el onboarding ya terminó y un
-          "6/6" lleno no informa nada. Su propia cabecera trae la navegación
+          "7/7" lleno no informa nada. Su propia cabecera trae la navegación
           y el botón de cambiar las canciones, que era lo único que se hacía
           con la flecha de volver. */}
-      {/* Se colapsa en vez de desaparecer de golpe: la etapa 5 todavía se
-          está yendo cuando la etapa ya vale 6, y sin esto pegaría un salto
+      {/* Se colapsa en vez de desaparecer de golpe: la etapa 6 todavía se
+          está yendo cuando la etapa ya vale 7, y sin esto pegaría un salto
           hacia arriba del alto de la barra a mitad de la transición. */}
       <AnimatePresence initial={false}>
         {etapa < ETAPA_MAX && (
@@ -192,6 +196,13 @@ export function MotorOnboarding({
               />
             )}
             {etapa === 5 && (
+              <EtapaTrago
+                invitado={invitado}
+                elecciones={elecciones}
+                avanzar={avanzar}
+              />
+            )}
+            {etapa === 6 && (
               <EtapaCancion
                 invitado={invitado}
                 canciones={canciones}
@@ -200,7 +211,7 @@ export function MotorOnboarding({
                 avanzar={avanzar}
               />
             )}
-            {etapa === 6 && (
+            {etapa === 7 && (
               <EtapaInvitacion
                 invitado={invitado}
                 correo={correo}

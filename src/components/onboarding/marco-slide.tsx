@@ -11,7 +11,7 @@ type Props = {
   children?: ReactNode;
   pie?: ReactNode;
   /**
-   * Fila fija arriba del todo, hermana del `pie`. Solo la usa la etapa 6, que
+   * Fila fija arriba del todo, hermana del `pie`. Solo la usa la etapa 7, que
    * es la única sin barra de progreso: ahí va su navegación, y con ella el
    * `safe-area-inset-top` que normalmente pone la barra.
    */

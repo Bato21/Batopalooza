@@ -1,3 +1,5 @@
+import type { TragoId } from "@/lib/tragos";
+
 export type ComoNosConocemos =
   | "colegio"
   | "scout"
@@ -14,6 +16,8 @@ export type Invitado = {
   como_nos_conocemos_otro: string | null;
   acompanante_de_id: string | null;
   acompanante_de_texto: string | null;
+  /** Opcional: lo que piensa tomar, para que se junte con quien quiere lo mismo. */
+  trago: TragoId | null;
   etapa_actual: number;
   completado: boolean;
   created_at: string;
@@ -147,7 +151,7 @@ export function nombreVisible(
 }
 
 export const ETAPA_MIN = 1;
-export const ETAPA_MAX = 6;
+export const ETAPA_MAX = 7;
 
 /** Bucket privado de Storage donde viven las fotos. */
 export const BUCKET_FOTOS = "fotos";

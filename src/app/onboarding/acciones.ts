@@ -9,6 +9,8 @@ import {
 } from "@/lib/spotify/servidor";
 import { procesarPendientes } from "@/lib/spotify/cola";
 import { identidadDesdeJwt } from "@/lib/jwt";
+import { leerElecciones } from "@/lib/tragos-servidor";
+import { esTragoValido, type EleccionTrago } from "@/lib/tragos";
 import type { Cancion, ComoNosConocemos, Invitado } from "@/lib/tipos";
 import {
   ETAPA_MAX,
@@ -171,7 +173,60 @@ export async function guardarAcompanante(
 }
 
 /* ------------------------------------------------------------------ *
- * Etapa 5 · Tus canciones (de 1 a MAX_CANCIONES)
+ * Etapa 5 · Tu trago (opcional, uno por persona)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Escribe el trago en la fila propia. Va con service_role filtrando por el
+ * id de quien llama (como `quitarCancion`), en vez de pasar por
+ * `guardar_etapa`, porque también se cambia desde la galería, donde no hay
+ * etapa que avanzar. `null` es "no voy a elegir" y borra el que tenía.
+ */
+async function escribirTrago(trago: string | null): Promise<Resultado> {
+  if (trago !== null && !esTragoValido(trago)) {
+    return { ok: false, error: "Ese trago no está en la lista." };
+  }
+
+  const invitadoId = await idInvitadoActual();
+  if (!invitadoId) return { ok: false, error: SIN_SESION };
+
+  const { data, error } = await crearClienteAdmin()
+    .from("guests")
+    .update({ trago })
+    .eq("id", invitadoId)
+    .select("*")
+    .single<Invitado>();
+
+  if (error || !data) return { ok: false, error: SIN_GUARDAR };
+
+  return { ok: true, invitado: data };
+}
+
+/** Desde el onboarding: guarda (o salta) y pasa a las canciones. */
+export async function guardarTrago(trago: string | null): Promise<Resultado> {
+  const escrito = await escribirTrago(trago);
+  if (!escrito.ok) return escrito;
+
+  return actualizarInvitado({}, 6);
+}
+
+export type ResultadoTrago =
+  | { ok: true; invitado: Invitado; elecciones: EleccionTrago[] }
+  | { ok: false; error: string };
+
+/**
+ * Desde la galería: cambia el trago y devuelve la lista al día, con lo que
+ * eligieron los demás mientras tanto.
+ */
+export async function cambiarTrago(trago: string | null): Promise<ResultadoTrago> {
+  const escrito = await escribirTrago(trago);
+  if (!escrito.ok) return escrito;
+
+  return { ok: true, invitado: escrito.invitado, elecciones: await leerElecciones() };
+}
+
+/* ------------------------------------------------------------------ *
+ * Etapa 6 · Tus canciones (de 1 a MAX_CANCIONES)
  * ------------------------------------------------------------------ */
 
 const CANCIONES_LLENAS = `Ya elegiste tus ${MAX_CANCIONES} canciones. Quita una para elegir otra.`;
@@ -361,7 +416,7 @@ export async function quitarCancion(cancionId: string): Promise<ResultadoCancion
   return { ok: true, ...(await estadoCanciones(invitadoId)) };
 }
 
-/** Cierra la etapa 5. Con cero canciones no se pasa a la invitación. */
+/** Cierra la etapa 6. Con cero canciones no se pasa a la invitación. */
 export async function confirmarCanciones(): Promise<Resultado> {
   const invitadoId = await idInvitadoActual();
   if (!invitadoId) return { ok: false, error: SIN_SESION };
@@ -373,11 +428,11 @@ export async function confirmarCanciones(): Promise<Resultado> {
 
   if (!count) return { ok: false, error: "Elige al menos una canción." };
 
-  return actualizarInvitado({}, 6);
+  return actualizarInvitado({}, 7);
 }
 
 /**
- * Etapa 6 · Su invitación.
+ * Etapa 7 · Su invitación.
  *
  * Marcar `completado` es lo que le abre la galería y hace que la próxima vez
  * que entre aterrice ahí en vez de volver al onboarding. Se llama sola al

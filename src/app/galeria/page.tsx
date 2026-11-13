@@ -9,6 +9,7 @@ import {
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { VistaGaleria } from "@/components/galeria/vista-galeria";
 import { nombreVisible } from "@/lib/tipos";
+import { leerElecciones } from "@/lib/tragos-servidor";
 
 export default async function Galeria() {
   const sesion = await obtenerSesionInvitado();
@@ -17,7 +18,7 @@ export default async function Galeria() {
 
   const supabase = await crearClienteServidor();
 
-  const [fotos, fotografos, playlist, evento, { data: misCanciones }] =
+  const [fotos, fotografos, playlist, evento, { data: misCanciones }, elecciones] =
     await Promise.all([
       obtenerFotos(),
       obtenerFotografos(),
@@ -28,6 +29,7 @@ export default async function Galeria() {
         .select("spotify_track_id")
         .eq("guest_id", sesion.invitado.id)
         .returns<{ spotify_track_id: string }[]>(),
+      leerElecciones(),
     ]);
 
   return (
@@ -41,6 +43,8 @@ export default async function Galeria() {
       playlist={playlist}
       playlistUrl={evento.playlistUrl}
       misTrackIds={(misCanciones ?? []).map((c) => c.spotify_track_id)}
+      miTrago={sesion.invitado.trago}
+      elecciones={elecciones}
     />
   );
 }

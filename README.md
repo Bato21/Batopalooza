@@ -36,7 +36,8 @@ Settings → API Keys → `service_role`.
 
 Proyecto Supabase: `batopalooza` (región `sa-east-1`).
 
-Tablas: `guests`, `songs`, `photos`, `config`, `rate_limit_hits`.
+Tablas: `guests`, `songs`, `photos`, `config`, `rate_limit_hits`. El trago de
+cada invitado es la columna `guests.trago`.
 Bucket de Storage: `fotos` (privado, máx 5 MB por archivo).
 
 ### Límites del plan gratuito
@@ -206,7 +207,7 @@ y queda en cola (`agregada_a_playlist = false`). La cola se reintenta sola cada
 vez que alguien elige canción, y a mano desde `/admin/spotify`. El invitado
 nunca ve el error.
 
-**De una a tres canciones por persona.** La etapa 5 guarda cada canción al
+**De una a tres canciones por persona.** La etapa 6 guarda cada canción al
 tocarla (sin avance optimista: el servidor puede rechazarla) y la muestra en
 una lista con una equis para quitarla, que también la saca de la playlist. El
 buscador desaparece al llegar a tres y "Continuar" aparece con la primera. El
@@ -283,7 +284,7 @@ trae puede entrar después que tú, o llamarse igual que otro invitado. Ese caso
 cae en `acompanante_de_texto` como texto suelto.
 
 Varias personas pueden ser el +1 de la misma — es exactamente el caso del amigo
-que llega con su grupo. La tarjeta de la etapa 6 muestra "+1 de Fulano" bajo el
+que llega con su grupo. La tarjeta de la etapa 7 muestra "+1 de Fulano" bajo el
 nombre, para que quien no conoce a Bato vea de quién cuelga su entrada.
 
 **Tope de cinco +1 por persona.** Para que nadie llegue con medio curso, el
@@ -307,6 +308,34 @@ Esa es justamente la fuga: el tope solo cuenta los +1 **enlazados**
 `acompanante_de_texto`, que es texto suelto y no se puede contar de forma
 fiable, así que ahí no hay límite. Es el precio de dejar la salida a mano
 abierta; si alguna vez importa, se ve en el recuento final, no aquí.
+
+## El trago (etapa 5)
+
+Antes de las canciones, cada invitado puede elegir **un** trago (opcional, con
+"Saltar"). La idea es la vaquita: quien elige Piscola ve que Martín y Cata
+también la quieren, y se ponen de acuerdo en el grupo de WhatsApp para traer
+el pisco, el hielo y la bebida. La app no guarda teléfonos.
+
+**La lista es cerrada**: 18 tragos en `src/lib/tragos.ts`, cada uno con nombre,
+descripción e ilustración. Con texto libre, "piscola" y "pisco con coca" serían
+dos grupos y nadie se encontraría. El buscador ignora mayúsculas, tildes y
+signos ("pina" encuentra la Piña Colada) y busca también en la descripción.
+Igual que "de dónde nos conocemos", la lista vive en **tres sitios**: `TRAGOS`,
+la validación de `guardarTrago` (que lee ese arreglo) y el check
+`guests_trago_check` de Postgres. Agregar uno sin tocar el check revienta al
+guardar.
+
+**Las ilustraciones son SVG** (`components/ui/icono-trago.tsx`), no fotos: cada
+trago es vaso + color + adornos, así que pesan nada y no tienen derechos de
+nadie.
+
+**Quién eligió qué** lo lee el servidor con service_role
+(`lib/tragos-servidor.ts`), porque RLS solo deja ver la fila propia. Devuelve
+solo el nombre visible, nunca el correo, y no exige el onboarding completo:
+quien está eligiendo es justamente quien necesita ver quién más quiere lo
+mismo. El trago se guarda aparte de `guardar_etapa`, filtrando por el id de
+quien llama, porque también se cambia desde la galería, donde no hay etapa que
+avanzar.
 
 ## Por qué la app se siente rápida
 
@@ -335,13 +364,13 @@ la etapa actual y después escribir. Los cambios van en `jsonb` porque cada
 etapa toca columnas distintas, y distingue "la clave no viene" de "la clave
 viene en null" — que es como se borra un apodo o un acompañante.
 
-Encima de eso, las etapas 1 a 4 **avanzan antes de guardar**: la diapositiva se
+Encima de eso, las etapas 1 a 5 **avanzan antes de guardar**: la diapositiva se
 mueve al instante y el guardado corre por detrás. Si falla, el motor vuelve a
 la etapa con lo escrito intacto y el error a la vista. La etapa de la canción
 no lo hace a propósito: ahí el servidor puede rechazar la pista porque otra
 persona se adelantó, y no se puede decir "listo" antes de saberlo.
 
-## La invitación (etapa 6)
+## La invitación (etapa 7)
 
 Al terminar la etapa de la canción, el invitado llega a su tarjeta: un ticket
 animado con su nombre, un código de pase (los primeros cuatro caracteres de su
@@ -363,38 +392,40 @@ Llegar a esta etapa es lo que marca al invitado como `completado`, y eso es lo
 que le abre la galería. Se marca solo al mostrarse la tarjeta; si falla, se
 reintenta la próxima vez que la abra.
 
-**Es la única etapa sin barra de progreso.** Un "6/6" lleno no informa nada
+**Es la única etapa sin barra de progreso.** Un "7/7" lleno no informa nada
 cuando el onboarding ya terminó, y la flecha de volver era una salida genérica
 para algo muy concreto: cambiar la canción. En su lugar, arriba van las dos
 salidas de verdad — "La playlist" (abre Spotify, con la flechita de enlace
 externo) y "La galería" — como dos botones del mismo peso que se reparten el
 ancho, y abajo queda un solo botón principal, el del calendario. La edición de
 las canciones es ahora un "Cambiarla(s)" pegado a la lista misma, que devuelve
-a la etapa 5; desde ahí se vuelve con "Continuar", que no reescribe nada.
+a la etapa 6; desde ahí se vuelve con "Continuar", que no reescribe nada.
 
 Esta pantalla es también la de vuelta, no solo la de llegada: el "Mi invitación"
 de la galería apunta aquí, así que la navegación de arriba se usa más de lo que
 parece.
 
-La barra no se desmonta de golpe sino que se colapsa: cuando `etapa` pasa a 6 la
-etapa 5 todavía se está yendo, y quitarla en seco le haría pegar un salto hacia
+La barra no se desmonta de golpe sino que se colapsa: cuando `etapa` pasa a 7 la
+etapa 6 todavía se está yendo, y quitarla en seco le haría pegar un salto hacia
 arriba a mitad de la transición.
 
 Quedan sin puerta directa el nombre, el apodo y el +1: se siguen pudiendo editar
-entrando a la canción y volviendo con la flecha desde la etapa 5, pero ya no se
+entrando a la canción y volviendo con la flecha desde la etapa 6, pero ya no se
 anuncian aquí. Fue a propósito — de todo eso, lo único que la gente cambia de
 verdad dos meses antes es la canción.
 
-## La galería (etapa 5)
+## La galería
 
 `/galeria` es donde aterriza el invitado una vez terminado el onboarding. Tiene
-dos pestañas:
+tres pestañas:
 
 - **Fotos** — grilla de todas, con filtros por quién las subió (`fotografos()`)
   y "cargar más" de 30 en 30. Al tocar una se abre a pantalla completa, con
   flechas en escritorio y swipe en el teléfono.
 - **Playlist** — todas las canciones con el nombre de quien pidió cada una, con
   preview escuchable y la tuya marcada.
+- **Tragos** — quién toma qué, agrupado por trago y con los más pedidos arriba.
+  Desde aquí se cambia o se quita el propio (ver "El trago").
 
 **De cada foto se suben dos archivos**, ambos generados en el navegador: la
 grande (máximo 1600 px) para el visor, y una miniatura (480 px) que es la que
@@ -488,6 +519,10 @@ src/
       grilla-fotos.tsx    grilla, filtros y "cargar más"
       visor-foto.tsx      pantalla completa con swipe
       lista-playlist.tsx  la playlist con quién pidió cada una
+      lista-tragos.tsx    quién toma qué, y cambiar el propio
+    ui/
+      selector-trago.tsx  lista de tragos con buscador (etapa y galería)
+      icono-trago.tsx     ilustración SVG de cada trago
   lib/
     supabase/             clientes navegador / servidor / admin
     jwt.ts                identidad desde el token, sin ir al servidor
@@ -497,5 +532,7 @@ src/
     ics.ts                armado del archivo de calendario
     galeria.ts            lectura de fotos + URLs firmadas
     imagen.ts             reducción de fotos en el navegador
+    tragos.ts             la lista cerrada de tragos y su buscador
+    tragos-servidor.ts    quién eligió qué (service_role)
   proxy.ts                refresco de sesión y rutas privadas
 ```

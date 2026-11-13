@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { cargarFotos, refrescarFotografos } from "@/app/galeria/acciones";
 import { GrillaFotos } from "@/components/galeria/grilla-fotos";
 import { ListaPlaylist } from "@/components/galeria/lista-playlist";
+import { ListaTragos } from "@/components/galeria/lista-tragos";
 import { SubirFotos } from "@/components/galeria/subir-fotos";
 import { VisorFoto } from "@/components/galeria/visor-foto";
 import { Identidad } from "@/components/ui/identidad";
@@ -15,6 +16,7 @@ import {
   type FotoGaleria,
   type Fotografo,
 } from "@/lib/tipos";
+import type { EleccionTrago, TragoId } from "@/lib/tragos";
 
 type Props = {
   userId: string;
@@ -26,9 +28,11 @@ type Props = {
   playlist: CancionPlaylist[];
   playlistUrl: string | null;
   misTrackIds: string[];
+  miTrago: TragoId | null;
+  elecciones: EleccionTrago[];
 };
 
-type Pestana = "fotos" | "playlist";
+type Pestana = "fotos" | "playlist" | "tragos";
 
 export function VistaGaleria({
   userId,
@@ -40,6 +44,8 @@ export function VistaGaleria({
   playlist,
   playlistUrl,
   misTrackIds,
+  miTrago,
+  elecciones,
 }: Props) {
   const [pestana, setPestana] = useState<Pestana>("fotos");
   const [fotos, setFotos] = useState(fotosIniciales);
@@ -127,6 +133,11 @@ export function VistaGaleria({
           etiqueta="Playlist"
           alPulsar={() => setPestana("playlist")}
         />
+        <Pestania
+          activa={pestana === "tragos"}
+          etiqueta="Tragos"
+          alPulsar={() => setPestana("tragos")}
+        />
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -157,11 +168,17 @@ export function VistaGaleria({
                 alAbrir={setVisor}
               />
             </>
-          ) : (
+          ) : pestana === "playlist" ? (
             <ListaPlaylist
               canciones={playlist}
               playlistUrl={playlistUrl}
               misTrackIds={misTrackIds}
+            />
+          ) : (
+            <ListaTragos
+              guestId={guestId}
+              miTrago={miTrago}
+              elecciones={elecciones}
             />
           )}
         </motion.div>

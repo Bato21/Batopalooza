@@ -22,7 +22,7 @@ type Props = {
   evento: ConfigEvento;
   /** `/api/calendario` con firma: el teléfono lo pide sin la cookie de sesión. */
   enlaceCalendario: string;
-  /** Devuelve a la etapa 5. Es la única edición que queda a mano desde aquí. */
+  /** Devuelve a la etapa 6 (canciones). Es la única edición que queda a mano desde aquí. */
   alCambiarCanciones: () => void;
 };
 

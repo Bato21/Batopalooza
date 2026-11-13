@@ -4,6 +4,7 @@ import { obtenerEvento } from "@/lib/evento";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { MotorOnboarding } from "@/components/onboarding/motor";
 import { enlaceCalendario } from "@/lib/calendario";
+import { leerElecciones } from "@/lib/tragos-servidor";
 import type { Cancion } from "@/lib/tipos";
 
 export default async function Onboarding() {
@@ -21,7 +22,7 @@ export default async function Onboarding() {
     nombreAcompanante = (data as string | null) ?? null;
   }
 
-  const [{ data: canciones }, { data: total }, evento] = await Promise.all([
+  const [{ data: canciones }, { data: total }, evento, elecciones] = await Promise.all([
     supabase
       .from("songs")
       .select("*")
@@ -30,6 +31,7 @@ export default async function Onboarding() {
       .returns<Cancion[]>(),
     supabase.rpc("contar_canciones"),
     obtenerEvento(),
+    leerElecciones(),
   ]);
 
   return (
@@ -39,6 +41,7 @@ export default async function Onboarding() {
       nombreAcompananteInicial={nombreAcompanante}
       cancionesIniciales={canciones ?? []}
       totalCanciones={Number(total ?? 0)}
+      elecciones={elecciones}
       evento={evento}
       enlaceCalendario={enlaceCalendario()}
     />
