@@ -55,6 +55,8 @@ export function VistaGaleria({
     fotosIniciales.length >= FOTOS_POR_PAGINA,
   );
   const [visor, setVisor] = useState<number | null>(null);
+  const [trago, setTrago] = useState(miTrago);
+  const [listaTragos, setListaTragos] = useState(elecciones);
   const [cargando, empezar] = useTransition();
 
   function filtrar(guestIdFiltro: string | null) {
@@ -177,8 +179,12 @@ export function VistaGaleria({
           ) : (
             <ListaTragos
               guestId={guestId}
-              miTrago={miTrago}
-              elecciones={elecciones}
+              miTrago={trago}
+              elecciones={listaTragos}
+              alCambiar={(nuevo, nuevas) => {
+                setTrago(nuevo);
+                setListaTragos(nuevas);
+              }}
             />
           )}
         </motion.div>

@@ -17,6 +17,12 @@ type Props = {
   guestId: string;
   miTrago: TragoId | null;
   elecciones: EleccionTrago[];
+  /**
+   * El estado vive en la galería y no aquí: cambiar de pestaña desmonta esta
+   * lista, y al volver se armaba con lo que traía la página al cargar, como
+   * si el cambio no se hubiera guardado.
+   */
+  alCambiar: (miTrago: TragoId | null, elecciones: EleccionTrago[]) => void;
 };
 
 /**
@@ -24,9 +30,12 @@ type Props = {
  * se mira para ver con quién juntarse en el grupo. Desde aquí también se
  * cambia el propio, sin volver al onboarding.
  */
-export function ListaTragos({ guestId, miTrago, elecciones }: Props) {
-  const [mio, setMio] = useState(miTrago);
-  const [lista, setLista] = useState(elecciones);
+export function ListaTragos({
+  guestId,
+  miTrago: mio,
+  elecciones: lista,
+  alCambiar,
+}: Props) {
   const [editando, setEditando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guardando, empezar] = useTransition();
@@ -45,8 +54,7 @@ export function ListaTragos({ guestId, miTrago, elecciones }: Props) {
         setError(resultado.error);
         return;
       }
-      setMio(resultado.invitado.trago);
-      setLista(resultado.elecciones);
+      alCambiar(resultado.invitado.trago, resultado.elecciones);
       setEditando(false);
     });
   }
