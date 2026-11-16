@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { cargarFotos, refrescarFotografos } from "@/app/galeria/acciones";
 import { GrillaFotos } from "@/components/galeria/grilla-fotos";
+import { ListaInvitados } from "@/components/galeria/lista-invitados";
 import { ListaPlaylist } from "@/components/galeria/lista-playlist";
 import { ListaTragos } from "@/components/galeria/lista-tragos";
 import { SubirFotos } from "@/components/galeria/subir-fotos";
@@ -15,6 +16,7 @@ import {
   type CancionPlaylist,
   type FotoGaleria,
   type Fotografo,
+  type InvitadoConfirmado,
 } from "@/lib/tipos";
 import type { EleccionTrago, TragoId } from "@/lib/tragos";
 
@@ -30,9 +32,10 @@ type Props = {
   misTrackIds: string[];
   miTrago: TragoId | null;
   elecciones: EleccionTrago[];
+  invitados: InvitadoConfirmado[];
 };
 
-type Pestana = "fotos" | "playlist" | "tragos";
+type Pestana = "fotos" | "playlist" | "tragos" | "invitados";
 
 export function VistaGaleria({
   userId,
@@ -46,6 +49,7 @@ export function VistaGaleria({
   misTrackIds,
   miTrago,
   elecciones,
+  invitados,
 }: Props) {
   const [pestana, setPestana] = useState<Pestana>("fotos");
   const [fotos, setFotos] = useState(fotosIniciales);
@@ -140,6 +144,11 @@ export function VistaGaleria({
           etiqueta="Tragos"
           alPulsar={() => setPestana("tragos")}
         />
+        <Pestania
+          activa={pestana === "invitados"}
+          etiqueta="Invitados"
+          alPulsar={() => setPestana("invitados")}
+        />
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -176,6 +185,8 @@ export function VistaGaleria({
               playlistUrl={playlistUrl}
               misTrackIds={misTrackIds}
             />
+          ) : pestana === "invitados" ? (
+            <ListaInvitados guestId={guestId} invitados={invitados} />
           ) : (
             <ListaTragos
               guestId={guestId}
@@ -215,7 +226,7 @@ function Pestania({
       role="tab"
       aria-selected={activa}
       onClick={alPulsar}
-      className={`relative h-11 flex-1 rounded-full px-4 text-sm font-semibold transition-colors duration-200 ${
+      className={`relative h-11 min-w-0 flex-1 rounded-full px-1 text-[13px] font-semibold sm:px-4 sm:text-sm transition-colors duration-200 ${
         activa ? "text-[#0b0b10]" : "text-texto-tenue hover:text-texto"
       }`}
     >

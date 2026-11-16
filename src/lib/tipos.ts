@@ -105,6 +105,17 @@ export type CancionPlaylist = {
   pedidaPor: string;
 };
 
+/** Una fila de la lista de invitados de la galería. Sin correo a propósito. */
+export type InvitadoConfirmado = {
+  guestId: string;
+  nombre: string;
+  comoNosConocemos: ComoNosConocemos | null;
+  /** Si es +1 de alguien inscrito. */
+  acompananteDeId: string | null;
+  /** Si es +1 de alguien que no se inscribió: el nombre tal como lo escribió. */
+  acompananteDeTexto: string | null;
+};
+
 export type ConfigEvento = {
   titulo: string;
   fechaIso: string;
